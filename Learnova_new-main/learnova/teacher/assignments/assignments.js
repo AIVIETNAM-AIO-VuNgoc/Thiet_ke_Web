@@ -1,11 +1,11 @@
-import { ASSIGNMENTS, CLASSES, SUBJECTS, subjectName, classLabel, phaseOf, assignmentStats, fmtDate, fmtScore } from "../../assets/js/data.js";
+import { escapeHTML, ASSIGNMENTS, CLASSES, SUBJECTS, subjectName, classLabel, phaseOf, assignmentStats, fmtDate, fmtScore } from "../../assets/js/data.js";
 const PHASES = ["Đang giao", "Sắp giao", "Đã kết thúc", "Bản nháp"];
 const PHASE_CLASS = { "Đang giao": "", "Sắp giao": "badge-warning", "Đã kết thúc": "badge-neutral", "Bản nháp": "badge-neutral" };
 
 export function init(root) {
   let tab = "all";
   const $ = (s) => root.querySelector(s);
-  $("#asg-class").insertAdjacentHTML("beforeend", CLASSES.map((c) => `<option value="${c.id}">${c.name}</option>`).join(""));
+  $("#asg-class").insertAdjacentHTML("beforeend", CLASSES.map((c) => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join(""));
   $("#asg-subject").insertAdjacentHTML("beforeend", SUBJECTS.map((s) => `<option value="${s.id}">${s.name}</option>`).join(""));
   const withPhase = ASSIGNMENTS.map((a) => ({ a, phase: phaseOf(a), st: assignmentStats(a) }));
   $("#asg-tabs").innerHTML = `<button class="is-active" data-tab="all">Tất cả <span>${withPhase.length}</span></button>`

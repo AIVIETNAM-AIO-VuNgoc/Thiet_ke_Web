@@ -1,5 +1,5 @@
-import { GARDEN, HEALTHY_THRESHOLD, BLOOM_THRESHOLD, CLASSES, STUDENTS, ASSIGNMENTS, REPORT_SCHEDULE, DEMO_NOW,
-  parentLinkStats, watchList, periodFrom, weeklyRates, weeklyNote, pendingGradingList, totalPendingGrading, dueSoonList, dueBadge,
+import { escapeHTML, getGarden, activeClasses, HEALTHY_THRESHOLD, BLOOM_THRESHOLD, STUDENTS, ASSIGNMENTS, REPORT_SCHEDULE, DEMO_NOW,
+  studentsOf, parentLinkStats, watchList, periodFrom, weeklyRates, weeklyNote, pendingGradingList, totalPendingGrading, dueSoonList, dueBadge,
   latestSubmission, assignmentStats, phaseOf, classLabel, subjectName, ago, toDate, toISO } from "../../assets/js/data.js";
 
 /* Cây SVG đơn giản: héo (cần nhắc) → đang lớn → nở hoa, tùy theo % nộp bài */
@@ -41,26 +41,28 @@ export function init(root) {
   const $ = (s) => root.querySelector(s);
 
   /* Thẻ thao tác nhanh + số liệu tổng */
+  const classes = activeClasses();
   $("#ov-pending").textContent = `${totalPendingGrading()} bài chờ chấm`;
   const days = Math.round((toDate(REPORT_SCHEDULE.nextDue) - toDate(toISO(DEMO_NOW))) / 86400e3);
   $("#ov-report").textContent = `Còn ${days} ngày trước kỳ gửi ${REPORT_SCHEDULE.label.toLowerCase()}.`;
   const links = parentLinkStats(), watch = watchList({ from: periodFrom("30") }).length;
   $("#ov-stats").innerHTML = [
-    ["Lớp đang dạy", CLASSES.length, "3 môn: Toán, Tiếng Việt, Tiếng Anh"],
-    ["Học sinh", STUDENTS.length, `Trung bình ${Math.round(STUDENTS.length / CLASSES.length)} học sinh/lớp`],
+    ["Lớp đang dạy", classes.length, "3 môn: Toán, Tiếng Việt, Tiếng Anh"],
+    ["Học sinh", STUDENTS.length, `Trung bình ${classes.length ? Math.round(classes.reduce((sum, c) => sum + studentsOf(c.id).length, 0) / classes.length) : 0} học sinh/lớp đang dạy`],
     ["Phụ huynh đã liên kết", `${Math.round((links.linked / links.total) * 100)}%`, `${links.linked}/${links.total} · ${links.pending} chờ xác nhận`],
     ["Học sinh cần theo dõi", watch, "Điểm TB dưới 5 hoặc quá hạn từ 2 bài"],
   ].map(([l, v, n]) => `<div class="card stat-card"><div class="stat-label">${l}</div><div class="stat-value">${v}</div><div class="stat-note">${n}</div></div>`).join("");
   $("#ov-stats").style.gridTemplateColumns = "repeat(auto-fit, minmax(200px, 1fr))";
 
   /* Vườn lớp học */
+  const GARDEN = getGarden();
   const grid = $("#ov-garden-grid");
   const healthy = GARDEN.filter((c) => c.pct >= HEALTHY_THRESHOLD).length;
   $("#ov-garden-count").textContent = `${healthy}/${GARDEN.length} cây khỏe`;
   grid.innerHTML = GARDEN.map((c) => `
-    <div class="ov-tree" data-class="${c.name}">
+    <div class="ov-tree" data-class="${escapeHTML(c.name)}">
       ${plantSvg(c.pct)}
-      <strong>${c.name}</strong>
+      <strong>${escapeHTML(c.name)}</strong>
       <small>${c.pct}% đã nộp</small>
       ${c.pct >= HEALTHY_THRESHOLD ? '<span class="badge">Cây khỏe</span>' : '<button class="btn" data-water>Tưới nước</button>'}
     </div>`).join("");
