@@ -1,10 +1,7 @@
-/* 1. Khung tổng thể sidebar: cố định theo chiều cao màn hình */
+/* 1. Khung sidebar; vị trí do layout responsive chung điều khiển */
 .sidebar {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  position: sticky;
-  top: 0;
 }
 
 /* 2. Khu vực Logo & Tên thương hiệu */
@@ -13,29 +10,16 @@
   align-items: center;
   gap: 12px;
   height: var(--topbar-h);
-  padding: 0 var(--space-6);
+  padding: 12px var(--space-6);
   flex-shrink: 0;
 }
 
 .sb-logo {
-  overflow: hidden; /* Bo góc ảnh theo khung .sb-logo */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent; /* Bỏ nền xanh cũ nếu logo.png đã có sẵn màu nền */
-}
-
-.sb-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover; /* Dùng 'contain' nếu muốn giữ nguyên tỉ lệ ảnh và không bị cắt viền */
   display: block;
-}
-
-.sb-brand-name {
-  font-size: var(--fs-xl);
-  font-weight: var(--fw-bold);
-  color: var(--color-primary-dark);
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 /* 3. Danh sách điều hướng chính (tự giãn để đẩy phần đáy xuống) */
