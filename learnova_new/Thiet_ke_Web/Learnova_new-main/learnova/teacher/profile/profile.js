@@ -4,21 +4,18 @@ import {
   SUBJECTS,
   DEVICES,
   fmtDate,
-  initialsOf,
 } from "../../assets/js/data.js";
-import {
-  profileKey,
-  readProfile,
-  changePassword,
-  deleteCurrentAccount,
-  signOut,
-  LOGIN_PAGE,
-} from "../../assets/js/auth.js";
 
 /* =========================================================
    Hồ sơ cá nhân – lưu cục bộ bằng localStorage (bản demo, chưa có backend)
    ========================================================= */
-const DEVICES_KEY = "learnova.devices";
+const KEY = {
+  profile: "learnova.profile",
+  cred: "learnova.credential",
+  devices: "learnova.devices",
+};
+const APP_PREFIX = "learnova."; // mọi khóa của ứng dụng, dùng khi xóa tài khoản
+const DEMO_PASSWORD = "Learnova@123"; // mật khẩu ban đầu của tài khoản demo
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const PHOTO_TYPES = ["image/jpeg", "image/png"];
 const AVATAR_SIZE = 256;
@@ -52,6 +49,36 @@ const esc = (s) =>
       ],
   );
 const toast = (msg) => window.Learnova?.toast?.(msg);
+
+function initialsOf(name) {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return "?";
+  return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase();
+}
+
+/* ---------- Mật khẩu: băm SHA-256 + salt, chỉ đối chiếu cục bộ ---------- */
+async function hashPassword(pw, salt) {
+  const data = new TextEncoder().encode(`${salt}:${pw}`);
+  if (globalThis.crypto?.subtle) {
+    const buf = await crypto.subtle.digest("SHA-256", data);
+    return [...new Uint8Array(buf)]
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  let h = 5381; // dự phòng khi trang chạy trên http (không có crypto.subtle)
+  for (const b of data) h = ((h << 5) + h + b) >>> 0;
+  return `x${h.toString(16)}`;
+}
+const newSalt = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+
+async function verifyOldPassword(pw) {
+  const cred = store.read(KEY.cred, null);
+  if (!cred) return pw === DEMO_PASSWORD;
+  return (await hashPassword(pw, cred.salt)) === cred.hash;
+}
 
 /* ---------- Ảnh đại diện: cắt vuông, thu nhỏ 256px để vừa localStorage ---------- */
 function toAvatarDataUrl(file) {
@@ -96,7 +123,7 @@ export function init(root) {
     school: ACCOUNT.school,
     addr: ACCOUNT.address ?? "",
     avatar: "",
-    ...readProfile(),
+    ...store.read(KEY.profile, {}),
   };
 
   const avatarEl = $("#pf-avatar");
@@ -109,7 +136,10 @@ export function init(root) {
       img.alt = "";
       avatarEl.append(img);
     } else {
-      avatarEl.textContent = initialsOf(profile.name);
+      avatarEl.textContent =
+        profile.name === ACCOUNT.name && ACCOUNT.initials
+          ? ACCOUNT.initials
+          : initialsOf(profile.name);
     }
   }
 
@@ -131,19 +161,10 @@ export function init(root) {
   $("#pf-plan-text").textContent =
     `Gói ${plan.name}${ACCOUNT.plan === "pro" ? ` · gia hạn ${fmtDate(ACCOUNT.planRenewal)}` : ""}. Gia hạn tài khoản, quản lí phương thức thanh toán và lịch sử giao dịch.`;
 
-  const announce = () => {
-    const { name, email, phone, school } = profile;
-    Object.assign(ACCOUNT, {
-      name,
-      email,
-      phone,
-      school,
-      initials: initialsOf(name),
-    });
+  const announce = () =>
     document.dispatchEvent(
       new CustomEvent("learnova:profile-changed", { detail: { ...profile } }),
     );
-  };
 
   /* =========================================================
      TK08 – Đổi ảnh đại diện: chọn tệp → xem trước → lưu
@@ -198,7 +219,7 @@ export function init(root) {
   btnSave.addEventListener("click", () => {
     if (!pendingAvatar) return;
     const next = { ...profile, avatar: pendingAvatar };
-    if (!store.write(profileKey(), next))
+    if (!store.write(KEY.profile, next))
       return photoError(
         "Không thể lưu ảnh (bộ nhớ trình duyệt đầy hoặc bị chặn).",
       );
@@ -211,7 +232,7 @@ export function init(root) {
   });
   btnRemove.addEventListener("click", () => {
     const next = { ...profile, avatar: "" };
-    if (!store.write(profileKey(), next))
+    if (!store.write(KEY.profile, next))
       return photoError("Không thể lưu thay đổi.");
     profile.avatar = "";
     renderAvatar();
@@ -274,23 +295,26 @@ export function init(root) {
           `Mật khẩu mới cần ít nhất ${MIN_PASSWORD} ký tự.`,
           $("#pf-new"),
         );
+      if (!(await verifyOldPassword(oldPw)))
+        return showError("Mật khẩu cũ không đúng.", $("#pf-old"));
+      if (newPw === oldPw)
+        return showError("Mật khẩu mới phải khác mật khẩu cũ.", $("#pf-new"));
     }
 
-    // 3) Đổi mật khẩu trước: nếu sai mật khẩu cũ thì không lưu gì cả
-    if (changingPassword) {
-      const result = await changePassword(oldPw, newPw);
-      if (!result.ok)
-        return showError(result.message, $(`#pf-${result.field}`));
-      $("#pf-old").value = "";
-      $("#pf-new").value = "";
-    }
-
-    // 4) Lưu hồ sơ
+    // 3) Lưu – chỉ khi mọi kiểm tra đều đạt (không lưu dở dang)
     const next = { ...profile, ...f };
-    if (!store.write(profileKey(), next))
+    if (!store.write(KEY.profile, next))
       return showError(
         "Không thể lưu: bộ nhớ trình duyệt đầy hoặc đang bị chặn.",
       );
+    if (changingPassword) {
+      const salt = newSalt();
+      const hash = await hashPassword(newPw, salt);
+      if (!store.write(KEY.cred, { salt, hash }))
+        return showError("Không thể lưu mật khẩu mới.");
+      $("#pf-old").value = "";
+      $("#pf-new").value = "";
+    }
     Object.assign(profile, f);
     $("#pf-title").textContent = profile.name;
     renderAvatar(pendingAvatar ?? profile.avatar, !!pendingAvatar);
@@ -306,7 +330,7 @@ export function init(root) {
      TK08 – Thiết bị: đăng xuất từng thiết bị
      ========================================================= */
   const deviceId = (d, i) => String(d.id ?? i);
-  const signedOut = store.read(DEVICES_KEY, {});
+  const signedOut = store.read(KEY.devices, {});
   const devicesEl = $("#pf-devices");
 
   function renderDevices() {
@@ -330,15 +354,8 @@ export function init(root) {
     const d = DEVICES[i];
     if (!d) return;
     signedOut[deviceId(d, i)] = new Date().toISOString();
-    if (!store.write(DEVICES_KEY, signedOut))
+    if (!store.write(KEY.devices, signedOut))
       return toast("Không thể lưu thay đổi");
-    // Phần tử đầu là thiết bị đang dùng: đăng xuất thì kết thúc phiên.
-    if (i === 0) {
-      delete signedOut[deviceId(d, i)]; // lần đăng nhập sau lại là phiên mới
-      store.write(DEVICES_KEY, signedOut);
-      signOut();
-      return window.location.replace(LOGIN_PAGE);
-    }
     renderDevices();
     toast(`Đã đăng xuất thiết bị ${d.name}`);
   });
@@ -376,9 +393,23 @@ export function init(root) {
 
   delOk.addEventListener("click", () => {
     if (!confirmed()) return;
-    if (!deleteCurrentAccount())
-      return toast("Không thể xóa: trình duyệt đang chặn bộ nhớ cục bộ.");
+    // Xóa mọi dữ liệu cục bộ của Learnova (hồ sơ, mật khẩu, thiết bị, cài đặt, đồng ý điều khoản…)
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(APP_PREFIX)) keys.push(k);
+      }
+      keys.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* bỏ qua */
+    }
     dlg.close();
-    window.location.replace(LOGIN_PAGE);
+    toast("Đã xóa tài khoản và toàn bộ dữ liệu cục bộ");
+    document.dispatchEvent(new CustomEvent("learnova:account-deleted"));
+    setTimeout(() => {
+      location.hash = "#/overview";
+      location.reload();
+    }, 1200);
   });
 }

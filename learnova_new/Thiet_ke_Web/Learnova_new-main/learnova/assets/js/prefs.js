@@ -169,12 +169,6 @@ export const getDefaultFilters = () => getSettings().filters;
 export const isNotificationEnabled = (type) =>
   getSettings().notifications[type] !== false;
 
-/** Mô tả tiêu chí đang áp dụng, dùng cho các dòng chú thích. */
-export function attentionLabel(c = getAttentionCriteria()) {
-  const joint = c.mode === "all" ? "và" : "hoặc";
-  return `Điểm TB dưới ${String(c.avgBelow).replace(".", ",")} ${joint} quá hạn từ ${c.overdueAtLeast} bài`;
-}
-
 /**
  * Học sinh có thuộc diện "cần quan tâm" không?
  * @param {number} avg      điểm trung bình (thang 10)

@@ -46,7 +46,9 @@ Kiểm tra luồng đăng ký/đăng nhập bằng `node --test tests/auth.test.
 - register/              : form đăng ký và xác nhận tạo tài khoản
 - assets/js/auth.js      : tài khoản và phiên đăng nhập minh họa
 - index.html             : khung chung (sidebar + topbar + vùng nội dung + footer)
-- assets/css/main.css    : biến màu (kể cả màu theo môn), font, cỡ chữ, layout, component dùng chung
+- assets/css/theme.css   : bảng màu, bo góc, khoảng cách và các biến nền tảng dùng chung toàn bộ website
+- assets/css/public-theme.css : ánh xạ giao diện landing page, đăng nhập, đăng ký theo bảng màu chung; giữ font tiêu đề Montserrat
+- assets/css/main.css    : layout và component dùng chung cho giao diện giáo viên
 - assets/js/main.js      : nạp partial + router hash (#/overview, #/analytics, ...)
 - assets/js/data.js      : **CƠ SỞ DỮ LIỆU DUY NHẤT** – tài khoản, gói dịch vụ, môn học, lớp, học sinh + phụ huynh,
                            bài, kết quả, ngân hàng câu hỏi và toàn bộ hàm thống kê. Mọi trang đều đọc từ đây.
