@@ -26,7 +26,7 @@ test("LH01: thêm lớp, cập nhật dữ liệu chung và giữ lớp sau khi 
   assert.ok(d.getGarden().some((x) => x.id === c.id));
   const reloaded = await load(false);
   assert.equal(reloaded.CLASS_BY_ID[c.id].code, "TH-TEST");
-  assert.equal(reloaded.STUDENTS.length, 165);
+  assert.equal(reloaded.STUDENTS.length, 265);
 });
 
 test("LH01: chặn trường thiếu, mã trùng, khối sai và năm học sai", async () => {
@@ -34,7 +34,7 @@ test("LH01: chặn trường thiếu, mã trùng, khối sai và năm học sai"
   for (const invalid of [{ name: " " }, { code: "th-1a" }, { grade: 6 }, { subjects: [] }, { year: "2026-2028" }]) {
     assert.throws(() => d.createClass(fields(invalid)));
   }
-  assert.equal(d.CLASSES.length, 5);
+  assert.equal(d.CLASSES.length, 10);
 });
 
 test("LH01: báo lỗi lưu trữ, không thêm lớp khi chưa lưu được", async () => {
@@ -43,7 +43,7 @@ test("LH01: báo lỗi lưu trữ, không thêm lớp khi chưa lưu được", 
   localStorage.setItem = () => { throw new Error("quota"); };
   try { assert.throws(() => d.createClass(fields()), /Không lưu được/); }
   finally { localStorage.setItem = original; }
-  assert.equal(d.CLASSES.length, 5);
+  assert.equal(d.CLASSES.length, 10);
 });
 
 test("LH02: sửa lớp giữ nguyên định danh, học sinh và cập nhật sau tải lại", async () => {
@@ -77,7 +77,7 @@ test("LH03: lớp có học sinh phải chuyển sang lớp khác trước khi x
 test("LH03: xóa lớp trống và giữ kết quả sau tải lại", async () => {
   const d = await load(), c = d.createClass(fields());
   d.deleteClass(c.id);
-  assert.equal(d.CLASSES.length, 5);
+  assert.equal(d.CLASSES.length, 10);
   const reloaded = await load(false);
   assert.equal(reloaded.CLASS_BY_ID[c.id], undefined);
 });
@@ -87,7 +87,7 @@ test("LH04: đổi trạng thái, ẩn khỏi vườn và khôi phục sau tải
   for (const status of ["Đã kết thúc", "Lưu trữ"]) {
     d.setClassStatus("1A", status);
     assert.ok(!d.getGarden().some((c) => c.id === "1A"));
-    assert.equal(d.activeClasses().length, 4);
+    assert.equal(d.activeClasses().length, 7);
     assert.equal(d.studentsOf("1A").length, 32);
   }
   assert.throws(() => d.deleteClass("2B", "1A"), /Cần chọn lớp/);
@@ -95,18 +95,18 @@ test("LH04: đổi trạng thái, ẩn khỏi vườn và khôi phục sau tải
   const reloaded = await load(false);
   assert.equal(reloaded.CLASS_BY_ID["1A"].status, "Lưu trữ");
   reloaded.setClassStatus("1A", "Đang hoạt động");
-  assert.equal(reloaded.getGarden().length, 5);
+  assert.equal(reloaded.getGarden().length, 8);
 });
 
 test("LH05: số liệu dùng toàn bộ kết quả lọc và phân trang không lặp, không sót", async () => {
   const d = await load();
   for (let i = 0; i < 12; i++) d.createClass(fields({ code: `NEW-${i}` }));
-  const first = classView(d.CLASSES, d.STUDENTS, { perPage: 5 });
-  assert.equal(first.rows.length, 17);
-  assert.equal(first.students, 165);
-  assert.equal(first.pages, 4);
-  const all = Array.from({ length: 4 }, (_, i) => classView(d.CLASSES, d.STUDENTS, { page: i + 1, perPage: 5 }).items).flat();
-  assert.equal(new Set(all.map((c) => c.id)).size, 17);
+  const first = classView(d.CLASSES, d.STUDENTS, { perPage: 5, status: "all" });
+  assert.equal(first.rows.length, 22);
+  assert.equal(first.students, 265);
+  assert.equal(first.pages, 5);
+  const all = Array.from({ length: 5 }, (_, i) => classView(d.CLASSES, d.STUDENTS, { page: i + 1, perPage: 5, status: "all" }).items).flat();
+  assert.equal(new Set(all.map((c) => c.id)).size, 22);
   const filtered = classView(d.CLASSES, d.STUDENTS, { search: "TH-1A", grade: "1", page: 4 });
   assert.equal(filtered.rows.length, 1);
   assert.equal(filtered.students, 32);
@@ -126,7 +126,7 @@ test("LH06: nhân bản chỉ cấu hình lớp, sinh mã riêng và lưu màu �
   assert.notEqual(copy.code, second.code);
   assert.equal(d.studentsOf(copy.id).length, 0);
   assert.notEqual(copy.subjects, d.CLASS_BY_ID["1A"].subjects);
-  assert.equal(d.STUDENTS.length, 165);
+  assert.equal(d.STUDENTS.length, 265);
   const reloaded = await load(false);
   assert.equal(reloaded.CLASS_BY_ID[copy.id].color, "blue");
 });
@@ -134,15 +134,15 @@ test("LH06: nhân bản chỉ cấu hình lớp, sinh mã riêng và lưu màu �
 test("GARDEN dùng ở thanh trên cùng đồng bộ sau thao tác lớp và tải lại", async () => {
   const d = await load();
   const c = d.createClass(fields());
-  assert.equal(d.GARDEN.length, 6);
+  assert.equal(d.GARDEN.length, 9);
   d.updateClass(c.id, fields({ name: "Lớp đã sửa" }));
   assert.equal(d.GARDEN.find((item) => item.id === c.id).name, "Lớp đã sửa");
   d.setClassStatus(c.id, "Lưu trữ");
-  assert.equal(d.GARDEN.length, 5);
+  assert.equal(d.GARDEN.length, 8);
   const reloaded = await load(false);
   assert.deepEqual(reloaded.GARDEN, reloaded.getGarden());
   reloaded.setClassStatus(c.id, "Đang hoạt động");
-  assert.equal(reloaded.GARDEN.length, 6);
+  assert.equal(reloaded.GARDEN.length, 9);
   reloaded.deleteClass(c.id);
-  assert.equal(reloaded.GARDEN.length, 5);
+  assert.equal(reloaded.GARDEN.length, 8);
 });
