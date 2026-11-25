@@ -12,6 +12,27 @@ import { isNotificationEnabled } from "../../assets/js/prefs.js";
 import { getLog } from "../../assets/js/reports.js";
 
 const NOTIF_STORAGE_KEY = "learnova.readNotifications";
+const BREADCRUMB_ROUTES = {
+  "Trang chủ": "overview",
+  "Tài khoản": "profile",
+  "Hỗ trợ": "support",
+  "Pháp lý": "policy",
+};
+
+export function breadcrumbHTML({ key, title, crumbs = [] }) {
+  if (key === "overview") return '<span aria-current="page">Trang chủ</span>';
+  const parents = crumbs
+    // Không lặp lại trang hiện tại dưới một tên nhóm khác.
+    .filter((label) => BREADCRUMB_ROUTES[label] !== key)
+    .map((label) => {
+      const target = BREADCRUMB_ROUTES[label];
+      return target
+        ? `<span><a href="#/${target}">${escapeHTML(label)}</a></span>`
+        : `<span>${escapeHTML(label)}</span>`;
+    });
+  parents.push(`<span aria-current="page">${escapeHTML(title)}</span>`);
+  return parents.join("");
+}
 
 function getReadIds() {
   try {
@@ -166,12 +187,7 @@ export function init(root) {
   /* ---------- Tiêu đề và breadcrumb ---------- */
   document.addEventListener("learnova:page", ({ detail }) => {
     heading.textContent = detail.title;
-    // Trang chủ › [nhóm] › tên trang; riêng Tổng quan chỉ có Trang chủ.
-    const trail =
-      detail.key === "overview"
-        ? detail.crumbs
-        : [...detail.crumbs, detail.title];
-    crumbs.innerHTML = trail.map((c) => `<span>${c}</span>`).join("");
+    crumbs.innerHTML = breadcrumbHTML(detail);
     refreshHealth();
     health.hidden = false;
     renderNotifications();

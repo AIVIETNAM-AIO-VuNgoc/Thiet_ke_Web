@@ -6,6 +6,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap");
 
 @import url("./theme.css");
+@import url("../fonts/rounded.css");
 
 /* ---- Cỡ chữ theo Cài đặt › Giao diện (html[data-font] do assets/js/prefs.js gán) ---- */
 html[data-font="sm"] {
@@ -83,12 +84,11 @@ button {
   outline-offset: 2px;
 }
 
-/* =============== KHUNG ỨNG DỤNG ===============
-   Sidebar + Topbar cùng 1 màu be, nối liền thành chữ L. */
+/* =============== KHUNG ỨNG DỤNG =============== */
 .app-shell {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-  grid-template-rows: var(--topbar-h) 1fr auto;
+  grid-template-rows: minmax(var(--topbar-h), auto) 1fr auto;
   grid-template-areas: "sidebar topbar" "sidebar main" "sidebar footer";
   min-height: 100vh;
 }

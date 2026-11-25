@@ -155,6 +155,12 @@ test("Đăng nhập giáo viên dựng đủ Tổng quan, đăng xuất xóa phi
     assert.match(nodes.get("ov-chart").innerHTML, /ov-bar/);
     assert.match(nodes.get("ov-recent").innerHTML, /<li/);
     assert.equal(nodes.get("tb-heading").textContent, "Tổng quan");
+    assert.match(nodes.get("tb-crumbs").innerHTML, /aria-current="page">Trang chủ/);
+    document.dispatchEvent(new CustomEvent("learnova:page", {
+      detail: { key: "students", title: "Danh sách học sinh", crumbs: ["Trang chủ"] },
+    }));
+    assert.match(nodes.get("tb-crumbs").innerHTML, /href="#\/overview"/);
+    assert.match(nodes.get("tb-crumbs").innerHTML, /aria-current="page">Danh sách học sinh/);
     assert.match(nodes.get("tb-health-text").textContent, /\/8 cây khỏe/);
     assert.equal(redirected, undefined);
     nodes.get("sb-logout").dispatchEvent(new Event("click"));

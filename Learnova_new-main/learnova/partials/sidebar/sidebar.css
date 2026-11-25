@@ -45,12 +45,15 @@
 }
 /* 5. Kiểu dáng chung cho tất cả các mục menu (cả trên và dưới) */
 .sb-link {
+  font-family: var(--font-heading);
+  font-size: var(--fs-md);
+  letter-spacing: 0.01em;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 12px;
   border-radius: var(--radius-md);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
   transition:
     background 0.15s,
     color 0.15s;
@@ -63,7 +66,7 @@
 .sb-link.is-active {
   background: var(--color-primary);
   color: var(--color-on-primary);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-bold);
 }
 
 /* 6. Khối tài khoản */
@@ -111,6 +114,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.sb-who strong {
+  font-family: var(--font-heading);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.01em;
+}
 .sb-who small {
   color: var(--color-muted);
   font-size: var(--fs-xs);
@@ -151,6 +159,8 @@
 }
 .sb-menu a,
 .sb-menu button {
+  font-family: var(--font-heading);
+  font-weight: var(--fw-semibold);
   display: block;
   width: 100%;
   padding: 10px 12px;
