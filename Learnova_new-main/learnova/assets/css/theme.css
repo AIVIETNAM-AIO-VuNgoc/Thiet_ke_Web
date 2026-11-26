@@ -10,6 +10,7 @@
 
   /* ---- Màu thương hiệu ---- */
   --color-primary: #2d6a4a;
+  --color-brand-heading: #20580b; /* xanh chữ LEARNOVA trong logo */
   --color-primary-dark: #235540;
   --color-primary-soft: #e4efe5;
   --color-primary-soft-border: #b9d3bf;
@@ -34,6 +35,7 @@
   /* ---- Font ---- */
   --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-heading: "Baloo 2", "Be Vietnam Pro", "Segoe UI", sans-serif;
+  --font-page-title: "Poffina", "Baloo 2", "Be Vietnam Pro", sans-serif;
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-base: 14.5px;
