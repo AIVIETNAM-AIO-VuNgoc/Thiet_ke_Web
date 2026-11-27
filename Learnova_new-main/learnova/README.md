@@ -76,7 +76,7 @@ Kiểm tra luồng đăng ký/đăng nhập bằng `node --test tests/auth.test.
 
 ## Thao tác trên danh sách học sinh
 
-- Hàng đầu có Thêm học sinh và Thao tác; bộ lọc nằm ở hàng kế tiếp. Chọn Xóa học sinh hoặc Gửi báo cáo cho phụ huynh để bật tick chọn. Có thể chọn qua nhiều trang; đổi lớp/bộ lọc tìm kiếm sẽ bỏ lựa chọn cũ. Nút xác nhận nằm cạnh phân trang và yêu cầu xác nhận lần cuối.
+- Hàng đầu là bộ lọc lớp, tìm kiếm, liên kết phụ huynh và sắp xếp; Thêm học sinh và Thao tác nằm ở hàng kế tiếp. Chọn Xóa học sinh hoặc Gửi báo cáo cho phụ huynh để bật tick chọn. Có thể chọn qua nhiều trang; đổi lớp/bộ lọc tìm kiếm sẽ bỏ lựa chọn cũ. Nút xác nhận nằm cạnh phân trang và yêu cầu xác nhận lần cuối.
 - Trong Thêm học sinh, chọn Nhập từ Excel rồi Tải mẫu Excel. Dùng file `.xlsx`/`.xls` thật (không đổi đuôi CSV), tối đa 5 MB/1.000 học sinh. Mẫu có hướng dẫn và mã lớp đang có. Học sinh được tự sinh mã; điện thoại phải giữ số 0 đầu. Kiểm tra tất cả dòng trước khi xác nhận; có lỗi thì không thêm một phần danh sách.
 - Menu ba chấm có Di chuyển học sinh và Lịch sử gửi báo cáo cho phụ huynh. Chuyển lớp giữ nguyên mã, kết quả và liên kết phụ huynh. Lịch sử lọc theo mã người nhận.
 - Gửi báo cáo hiện ghi nhận bản minh họa và lưu số liệu tại thời điểm xác nhận, cùng lịch sử dùng chung với trang Phân tích; chưa gửi email/thông báo thật vì dự án chưa có backend. Chỉ tài khoản Pro và học sinh đã liên kết phụ huynh được ghi nhận.

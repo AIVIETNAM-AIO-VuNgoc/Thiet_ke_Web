@@ -5,6 +5,10 @@
   flex-wrap: wrap;
   margin-bottom: var(--space-4);
 }
+.asg-head-actions .btn:not(.btn-primary) {
+  font-family: var(--font-heading);
+  font-weight: var(--fw-regular);
+}
 .asg-table td:first-child {
   font-weight: var(--fw-semibold);
   min-width: 240px;
