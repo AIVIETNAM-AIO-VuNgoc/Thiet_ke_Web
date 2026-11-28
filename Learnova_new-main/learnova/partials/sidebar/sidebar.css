@@ -3,6 +3,34 @@
   display: flex;
   flex-direction: column;
 }
+.sb-resize {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  z-index: 1;
+  outline-offset: -3px;
+}
+.sb-resize::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 22px);
+  left: 2px;
+  width: 3px;
+  height: 44px;
+  border-radius: 3px;
+  background: var(--color-primary);
+  opacity: 0.3;
+}
+.sb-resize:hover, .sb-resize:focus-visible { background: var(--color-primary-soft); }
+.sb-resize:hover::after, .sb-resize:focus-visible::after { opacity: 1; }
+.sidebar-resizing, .sidebar-resizing * { cursor: col-resize !important; user-select: none !important; }
+@media (max-width: 960px) {
+  .sb-resize { display: none; }
+  .sidebar { max-width: calc(100vw - 24px); }
+}
 
 /* 2. Khu vực Logo & Tên thương hiệu */
 .sb-brand {

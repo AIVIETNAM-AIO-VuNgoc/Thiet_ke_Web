@@ -1,8 +1,10 @@
 /* Sidebar: tô sáng mục đang mở, khối tài khoản ở cuối, đóng menu khi chọn trang (mobile) */
 import { ACCOUNT } from "../../assets/js/data.js";
 import { signOut, LOGIN_PAGE, readProfile } from "../../assets/js/auth.js";
+import { initSidebarResize } from "./sidebar-resize.js";
 
 export function init(root) {
+  initSidebarResize(root);
   const $ = (s) => root.querySelector(s);
   const menu = $("#sb-menu"),
     menuButton = $("#sb-menu-btn");
@@ -50,6 +52,5 @@ export function init(root) {
         : a.removeAttribute("aria-current");
     });
     setOpen(false);
-    document.body.classList.remove("sidebar-open");
   });
 }

@@ -649,6 +649,10 @@ textarea.input {
 }
 
 /* =============== RESPONSIVE =============== */
+@media (min-width: 961px) {
+  body.sidebar-collapsed .app-shell { grid-template-columns: 0 minmax(0, 1fr); }
+  body.sidebar-collapsed .sidebar { display: none; }
+}
 @media (max-width: 960px) {
   .app-shell {
     grid-template-columns: minmax(0, 1fr);
