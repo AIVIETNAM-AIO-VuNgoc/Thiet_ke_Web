@@ -36,6 +36,25 @@ pen = TTGlyphPen(font.getGlyphSet())
 pen.addComponent("acute", (-1, 0, 0, 1, left + right, 0))
 add("grave", pen, font["hmtx"].metrics["grave"][0])
 
+# The source's lowercase d-stroke has a slanted crossbar. Use the original d
+# with a horizontal rounded bar, keeping its basic letter outline unchanged.
+_, _, d_right, d_top = bounds("d")
+left, right, middle, radius = d_right - 170, d_right + 30, d_top - 100, 25
+pen = TTGlyphPen(None)
+pen.moveTo((left + radius, middle + radius))
+pen.lineTo((right - radius, middle + radius))
+pen.qCurveTo((right, middle + radius), (right, middle))
+pen.qCurveTo((right, middle - radius), (right - radius, middle - radius))
+pen.lineTo((left + radius, middle - radius))
+pen.qCurveTo((left, middle - radius), (left, middle))
+pen.qCurveTo((left, middle + radius), (left + radius, middle + radius))
+pen.closePath()
+add("learnova_dbar", pen, right + 20)
+pen = TTGlyphPen(font.getGlyphSet())
+pen.addComponent("d", (1, 0, 0, 1, 0, 0))
+pen.addComponent("learnova_dbar", (1, 0, 0, 1, 0, 0))
+add(cmap[0x111], pen, right + 20)
+
 
 # Two Vietnamese marks not supplied by the original font. Rounded outlines
 # match Poffina's existing acute/grave/breve marks; no borrowed font glyphs.
@@ -91,6 +110,15 @@ def ensure(cp):
         scale = 0.75 if stacked else 1
         if mark == "\u0323":
             dx, dy = round(center - (left + right) / 2), round(y0 - 34 - upper)
+        elif mark == "\u0309" and cp in {0x1ED4, 0x1ED5}:
+            # Place the hook slightly above and to the right of the circumflex.
+            hat_left, _, hat_right, _ = bounds("circumflex")
+            dx = round(center + 0.75 * (hat_right - hat_left) / 2 + 18 - scale * left)
+            dy = round(top + 35 - scale * upper)
+        elif mark == "\u0300" and "\u0302" in decomposed:
+            hat_left, _, hat_right, _ = bounds("circumflex")
+            dx = round(center - 0.75 * (hat_right - hat_left) / 2 - 18 - scale * right)
+            dy = round(top + 35 - scale * upper)
         else:
             gap = 20 if stacked else 32
             dx, dy = round(center - scale * (left + right) / 2), round(top + gap - scale * bottom)

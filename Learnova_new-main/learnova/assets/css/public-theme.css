@@ -1,5 +1,6 @@
 /* Landing page, đăng nhập và đăng ký dùng cùng nhận diện với giao diện giáo viên. */
 @import url("./theme.css");
+@import url("../fonts/public-fonts.css");
 
 :root {
   --primary: var(--color-primary);

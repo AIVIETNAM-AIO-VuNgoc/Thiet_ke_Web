@@ -1,5 +1,5 @@
 Learnova Poffina VN is a project-specific derivative of Poffina Regular by
-Roomspace Creative Lab. It preserves the original Latin letter outlines and
+Roomspace Creative Lab. It preserves the original basic Latin letter outlines and
 adds Vietnamese precomposed glyphs using the original accent outlines plus
 project-authored hook and horn marks. The source's duplicate acute/grave outline
 is corrected by mirroring the grave accent. Poffina-Regular.ttf is the unmodified
@@ -9,3 +9,6 @@ The original Poffina-LICENSE.txt restrictions continue to apply: personal,
 non-commercial coursework use only. This is not an official font release.
 
 Rebuild with FontTools: python build_poffina_vn.py
+
+The lowercase d-stroke uses the original d with a rounded horizontal crossbar.
+Circumflex/grave pairs place the grave above-left of the circumflex.

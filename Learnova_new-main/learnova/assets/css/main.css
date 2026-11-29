@@ -136,6 +136,9 @@ button {
   font-family: var(--font-heading);
   color: var(--color-primary);
 }
+.card-title, .dialog-head h2, .legal-title, .legal-body h2, .legal-body h3 {
+  text-transform: uppercase;
+}
 .card-sub {
   color: var(--color-muted);
   font-size: var(--fs-sm);
