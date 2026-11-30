@@ -12,3 +12,5 @@ Rebuild with FontTools: python build_poffina_vn.py
 
 The lowercase d-stroke uses the original d with a rounded horizontal crossbar.
 Circumflex/grave pairs place the grave above-left of the circumflex.
+The capital N uses the original lowercase n arch with extended stems.
+Vietnamese accented letters inherit the original base-letter kerning pairs.

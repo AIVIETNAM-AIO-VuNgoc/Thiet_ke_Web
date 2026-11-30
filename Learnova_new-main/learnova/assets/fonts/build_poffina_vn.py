@@ -4,6 +4,7 @@ Keep Poffina-Regular.ttf unchanged. Original license: Poffina-LICENSE.txt.
 """
 from pathlib import Path
 import unicodedata
+from copy import deepcopy
 from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
@@ -54,6 +55,15 @@ pen = TTGlyphPen(font.getGlyphSet())
 pen.addComponent("d", (1, 0, 0, 1, 0, 0))
 pen.addComponent("learnova_dbar", (1, 0, 0, 1, 0, 0))
 add(cmap[0x111], pen, right + 20)
+
+# Logo-style capital N: keep n's rounded arch and stroke thickness, extend stems.
+rounded_n = deepcopy(glyf["n"])
+for i, (x, y) in enumerate(rounded_n.coordinates):
+    rounded_n.coordinates[i] = (x, y + 128 if y > 80 else y)
+rounded_n.program.fromBytecode([])  # Original n hints would pull the arch back to x-height.
+glyf["N"] = rounded_n
+rounded_n.recalcBounds(glyf)
+font["hmtx"].metrics["N"] = font["hmtx"].metrics["n"]
 
 
 # Two Vietnamese marks not supplied by the original font. Rounded outlines
@@ -140,6 +150,50 @@ for table in font["cmap"].tables:
     if table.isUnicode():
         for cp in required:
             table.cmap[cp] = cmap[cp]
+
+# Accented Vietnamese letters inherit the same kerning as their base letter.
+# Keep all original positioning rules; expand coverage and pair records only.
+variants = {}
+for cp, glyph_name in cmap.items():
+    parts = unicodedata.normalize("NFD", chr(cp))
+    if len(parts) > 1 and ord(parts[0]) in cmap:
+        base_name = cmap[ord(parts[0])]
+        if glyph_name != base_name:
+            variants.setdefault(base_name, set()).add(glyph_name)
+glyph_ids = font.getReverseGlyphMap()
+for lookup in font["GPOS"].table.LookupList.Lookup:
+    if lookup.LookupType != 2:
+        continue
+    for table in lookup.SubTable:
+        if table.Format == 1:
+            pairs = dict(zip(table.Coverage.glyphs, table.PairSet))
+            for pair_set in pairs.values():
+                records = {record.SecondGlyph: record for record in pair_set.PairValueRecord}
+                for record in list(records.values()):
+                    for accented in variants.get(record.SecondGlyph, ()):
+                        if accented not in records:
+                            clone = deepcopy(record)
+                            clone.SecondGlyph = accented
+                            records[accented] = clone
+                pair_set.PairValueRecord = sorted(records.values(), key=lambda r: glyph_ids[r.SecondGlyph])
+                pair_set.PairValueCount = len(records)
+            for base_name, accented_names in variants.items():
+                if base_name in pairs:
+                    for accented in accented_names:
+                        pairs.setdefault(accented, deepcopy(pairs[base_name]))
+            table.Coverage.glyphs = sorted(pairs, key=glyph_ids.get)
+            table.PairSet = [pairs[name] for name in table.Coverage.glyphs]
+            table.PairSetCount = len(table.PairSet)
+        elif table.Format == 2:
+            coverage = set(table.Coverage.glyphs)
+            for base_name, accented_names in variants.items():
+                if base_name in coverage:
+                    coverage.update(accented_names)
+                for classes in [table.ClassDef1.classDefs, table.ClassDef2.classDefs]:
+                    if base_name in classes:
+                        for accented in accented_names:
+                            classes.setdefault(accented, classes[base_name])
+            table.Coverage.glyphs = sorted(coverage, key=glyph_ids.get)
 
 family = "Learnova Poffina VN"
 for record in font["name"].names:
