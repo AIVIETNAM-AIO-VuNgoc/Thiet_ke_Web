@@ -1,65 +1,44 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Learnova - Phân tích học tập</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet">
-  
-  <link rel="stylesheet" href="../../style.css">
-  
-  <link rel="stylesheet" href="../../partial/sidebar/sidebar.css">
-  <link rel="stylesheet" href="../../partial/topbar/topbar.css">
-  <link rel="stylesheet" href="../../partial/footer/footer.css">
-  
-  <link rel="stylesheet" href="analytics.css">
-</head>
-<body>
-
-  <div id="sidebar-slot"></div>
-  <div class="main">
-
-    <div id="topbar-slot"></div>
-    <main class="content">
-      <div class="page-shell">
-
-        <div class="page-heading">
-          <div>
-            <h2>Phân tích học tập</h2>
-            <p>Phân tích tổng hợp kết quả học tập qua nhiều bài tập và bài kiểm tra.</p>
-          </div>
-        </div>
-
-        <section class="card analytics-filter-card">
-          <h3>Bộ lọc phân tích</h3>
-          <div class="analytics-filters">
-            <div class="field"><label for="filter-class">Lớp</label><select id="filter-class" class="select"><option value="">Đang nạp dữ liệu...</option></select></div>
-            <div class="field"><label for="filter-student">Học sinh</label><select id="filter-student" class="select"><option value="">Đang nạp dữ liệu...</option></select></div>
-            <div class="field"><label for="filter-time">Thời gian</label><select id="filter-time" class="select"><option>30 ngày gần nhất</option><option>7 ngày gần nhất</option><option>Tháng này</option><option>Học kỳ I</option><option>Tùy chọn...</option></select></div>
-            <div class="field"><label for="filter-test">Bài kiểm tra</label><select id="filter-test" class="select"><option value="">Đang nạp dữ liệu...</option></select></div>
-          </div>
-          <div class="analytics-actions"><button type="reset" class="btn btn-secondary">Đặt lại</button><button type="button" class="btn btn-primary"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 16 4-4 3 3 5-6"/></svg>Áp dụng</button></div>
-        </section>
-
-        <section class="card analysis-placeholder" aria-label="Khu vực kết quả phân tích">
-          <div>
-            <span class="placeholder-icon"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-4 3 3 5-6"/></svg></span>
-            <h3>Khu vực hiển thị kết quả phân tích</h3>
-            <p>Chọn các điều kiện ở bộ lọc phía trên và nhấn “Áp dụng”. Phần biểu đồ, chỉ số và insight có thể được bổ sung ở bước tiếp theo.</p>
-          </div>
-        </section>
-      </div>
-    </main>
-
-    <div id="footer-slot"></div>
+<section class="page-an">
+  <div class="card an-filter">
+    <div class="an-filter-head">
+      <div><h2 class="card-title">Bộ lọc phân tích</h2><p class="card-sub" id="an-scope-label"></p></div>
+      <button class="btn btn-primary" id="an-send-top"><span aria-hidden="true">➤</span> <span id="an-send-top-label">Gửi kết quả cho phụ huynh</span></button>
+    </div>
+    <div class="an-grid">
+      <div class="field"><label for="an-class">Lớp</label><select class="select" id="an-class"></select></div>
+      <div class="field"><label for="an-student">Học sinh</label><select class="select" id="an-student"></select></div>
+      <div class="field"><label for="an-subject">Môn học</label><select class="select" id="an-subject"></select></div>
+      <div class="field"><label for="an-period">Thời gian</label><select class="select" id="an-period"></select></div>
+    </div>
+    <div class="an-actions"><button class="btn" id="an-reset">Đặt lại</button></div>
   </div>
-<script>
-  window.PAGE = {"title": "Phân tích học tập", "breadcrumb": ["Kết quả", "Phân tích học tập"]};
-</script>
-<script src="../../assets/data-loader.js"></script>
-<script src="../../main.js"></script>
-<script src="../data-fields.js"></script>
-</body>
-</html>
+
+  <div class="stat-grid an-kpis" id="an-kpis"></div>
+
+  <div class="an-row">
+    <div class="card"><h2 class="card-title">Điểm trung bình theo môn</h2><div class="an-sbars" id="an-subjects"></div></div>
+    <div class="card"><h2 class="card-title">Mức đánh giá</h2><div id="an-levels"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="an-card-head"><div><h2 class="card-title">Xu hướng điểm theo tuần</h2><p class="card-sub">Điểm trung bình các bài có hạn nộp trong từng tuần (4 tuần gần nhất).</p></div><div class="an-legend" id="an-trend-legend"></div></div>
+    <div class="an-trend" id="an-trend"></div>
+  </div>
+
+  <div class="card">
+    <div class="an-card-head"><div><h2 class="card-title" id="an-table-title">Kết quả chi tiết</h2><p class="card-sub" id="an-table-sub"></p></div><div id="an-table-actions"></div></div>
+    <div id="an-student-extra"></div>
+    <div class="table-wrap"><table class="table an-table" id="an-table"></table></div>
+  </div>
+
+  <div class="an-row">
+    <div class="card"><h2 class="card-title">Học sinh cần quan tâm</h2><p class="card-sub">Điểm trung bình dưới 5 hoặc quá hạn từ 2 bài chưa nộp.</p><ul class="an-list" id="an-watch"></ul></div>
+    <div class="card"><h2 class="card-title">Lịch sử gửi cho phụ huynh</h2><p class="card-sub">Các lần gửi kết quả gần đây.</p><ul class="an-list" id="an-history"></ul></div>
+  </div>
+
+  <dialog class="dialog" id="an-dialog" aria-labelledby="an-d-title">
+    <div class="dialog-head"><div><h2 id="an-d-title">Gửi kết quả cho phụ huynh</h2><p class="card-sub" id="an-d-sub"></p></div><button class="dialog-x" data-close aria-label="Đóng">×</button></div>
+    <div class="dialog-body" id="an-d-body"></div>
+    <div class="dialog-foot"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="an-d-send">Gửi ngay</button></div>
+  </dialog>
+</section>

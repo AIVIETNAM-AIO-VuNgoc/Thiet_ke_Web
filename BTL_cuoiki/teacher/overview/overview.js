@@ -1,120 +1,101 @@
-/* Learnova – Trang Tổng quan (giáo viên). Chờ data-loader.js nạp CSV trước khi hiển thị. */
-window.pageReady = Promise.all([window.dataReady, window.layoutReady]).then(function () {
-  "use strict";
-  var DAY = 864e5, now = Date.now();
-  var $ = function (id) { return document.getElementById(id); };
+import { GARDEN, HEALTHY_THRESHOLD, BLOOM_THRESHOLD, CLASSES, STUDENTS, ASSIGNMENTS, REPORT_SCHEDULE, DEMO_NOW,
+  parentLinkStats, watchList, periodFrom, weeklyRates, weeklyNote, pendingGradingList, totalPendingGrading, dueSoonList, dueBadge,
+  latestSubmission, assignmentStats, phaseOf, classLabel, subjectName, ago, toDate, toISO } from "../../assets/js/data.js";
 
-
-  var P = {
-    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-    file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
-    check: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
-    alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
-    right: '<path d="m9 18 6-6-6-6"/>'
-  };
-  var svg = function (n) { return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; };
-  var pad = function (n) { return String(n).padStart(2, "0"); };
-  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var fmt = function (iso) { var d = new Date(iso); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); };
-  function ago(iso) {
-    var m = Math.floor((Date.now() - Date.parse(iso)) / 6e4);
-    if (m < 1) return "Vừa xong";
-    if (m < 60) return m + " phút trước";
-    var h = Math.floor(m / 60); if (h < 24) return h + " giờ trước";
-    var d = Math.floor(h / 24); return d < 30 ? d + " ngày trước" : fmt(iso);
+/* Cây SVG đơn giản: héo (cần nhắc) → đang lớn → nở hoa, tùy theo % nộp bài */
+const LEAF_PATH = "M0 0C6-13 22-13 30 0 22 13 6 13 0 0Z";
+function leaf(x, y, rot, scale, fill) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
+    <path d="${LEAF_PATH}" fill="${fill}"/>
+    <path d="M3 0H24" stroke="#fff" stroke-opacity=".4" stroke-width="1.4" stroke-linecap="round"/></g>`;
+}
+function flower(cx, cy) {
+  const petals = [0, 72, 144, 216, 288].map((a) =>
+    `<ellipse cx="${cx}" cy="${cy - 7}" rx="4.6" ry="7" fill="#f8e6c0" stroke="#d9ae6b" stroke-width="1.2" transform="rotate(${a} ${cx} ${cy})"/>`).join("");
+  return `${petals}<circle cx="${cx}" cy="${cy}" r="4.2" fill="#c9822b"/>`;
+}
+function plantSvg(pct) {
+  const stage = pct >= BLOOM_THRESHOLD ? 3 : pct >= HEALTHY_THRESHOLD ? 2 : 1;
+  const G = "#2d6a4a", G2 = "#3f8460", WILT = "#8fa56e";
+  let plant = "";
+  if (stage === 1) {            // héo: thân cong, lá rũ xuống
+    plant = `<path d="M50 74C50 64 52 56 59 52" stroke="${WILT}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      ${leaf(50, 68, 150, .8, WILT)}${leaf(52, 62, 28, .8, WILT)}${leaf(59, 52, 120, .65, WILT)}`;
+  } else if (stage === 2) {     // đang lớn
+    plant = `<path d="M50 74C49 64 51 54 50 40" stroke="${G}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      ${leaf(50, 64, -35, .95, G)}${leaf(50, 58, -145, .95, G2)}
+      ${leaf(50, 48, -32, .75, G2)}${leaf(50, 44, -148, .75, G)}${leaf(50, 40, -90, .55, G)}`;
+  } else {                      // nở hoa
+    plant = `<path d="M50 74C49 62 51 44 50 26" stroke="${G}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      ${leaf(50, 66, -30, 1, G)}${leaf(50, 60, -150, 1, G2)}
+      ${leaf(50, 50, -34, .85, G2)}${leaf(50, 44, -146, .85, G)}
+      ${leaf(50, 36, -38, .65, G)}${leaf(50, 32, -142, .65, G2)}${flower(50, 20)}`;
   }
-  function range(a, b) {
-    var x = new Date(a), y = new Date(b);
-    return x.getMonth() === y.getMonth()
-      ? pad(x.getDate()) + " - " + pad(y.getDate()) + " Thg " + (y.getMonth() + 1)
-      : pad(x.getDate()) + " Thg " + (x.getMonth() + 1) + " - " + pad(y.getDate()) + " Thg " + (y.getMonth() + 1);
-  }
+  const pot = `<path d="M33 76H67L63.5 94Q63 97 60 97H40Q37 97 36.5 94Z" fill="#e8c48a"/>
+    <rect x="30" y="71" width="40" height="8" rx="3" fill="#d9ae6b"/>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="60" r="36" fill="#fff" fill-opacity=".45"/>${plant}${pot}</svg>`;
+}
 
-  var cn = {}, A = {}, S = {};
-  DB.classes.forEach(function (c) { cn[c.id] = c.name; });
-  DB.assignments.forEach(function (a) { A[a.id] = a; });
-  DB.students.forEach(function (s) { S[s.id] = s; });
-  var who = function (a) { return a.classIds.length ? a.classIds.map(function (i) { return cn[i]; }).join(", ") : a.studentIds.length + " học sinh"; };
-  function dueTxt(a) {
-    var d = new Date(a.dueAt), t = new Date(now); d.setHours(0, 0, 0, 0); t.setHours(0, 0, 0, 0);
-    var n = Math.round((d - t) / DAY);
-    return n < 0 ? "Quá hạn " + (-n) + " ngày" : n === 0 ? "Hạn hôm nay" : "Hạn " + n + " ngày";
-  }
-  var teacher = DB.teachers[0];
+export function init(root) {
+  const $ = (s) => root.querySelector(s);
 
-  /* ---------- Lời chào ---------- */
-  $("greet").textContent = "Chào cô " + teacher.fullName.split(" ").pop() + "! Đây là những thông tin chính trong tuần này.";
+  /* Thẻ thao tác nhanh + số liệu tổng */
+  $("#ov-pending").textContent = `${totalPendingGrading()} bài chờ chấm`;
+  const days = Math.round((toDate(REPORT_SCHEDULE.nextDue) - toDate(toISO(DEMO_NOW))) / 86400e3);
+  $("#ov-report").textContent = `Còn ${days} ngày trước kỳ gửi ${REPORT_SCHEDULE.label.toLowerCase()}.`;
+  const links = parentLinkStats(), watch = watchList({ from: periodFrom("30") }).length;
+  $("#ov-stats").innerHTML = [
+    ["Lớp đang dạy", CLASSES.length, "3 môn: Toán, Tiếng Việt, Tiếng Anh"],
+    ["Học sinh", STUDENTS.length, `Trung bình ${Math.round(STUDENTS.length / CLASSES.length)} học sinh/lớp`],
+    ["Phụ huynh đã liên kết", `${Math.round((links.linked / links.total) * 100)}%`, `${links.linked}/${links.total} · ${links.pending} chờ xác nhận`],
+    ["Học sinh cần theo dõi", watch, "Điểm TB dưới 5 hoặc quá hạn từ 2 bài"],
+  ].map(([l, v, n]) => `<div class="card stat-card"><div class="stat-label">${l}</div><div class="stat-value">${v}</div><div class="stat-note">${n}</div></div>`).join("");
+  $("#ov-stats").style.gridTemplateColumns = "repeat(auto-fit, minmax(200px, 1fr))";
 
-  /* ---------- 4 thẻ số liệu ---------- */
-  var ov = Store.overview(), wk = Store.weeklyProgress(null, 4), cur = wk[3].completion, prev = wk[2].completion;
-  var soon48 = DB.assignments.filter(function (a) { return Store.phaseOf(a, now) === "ongoing" && Date.parse(a.dueAt) - now < 2 * DAY; }).length;
-  var pending = DB.submissions.filter(function (s) { return s.status === "submitted"; }).length;
-  var delta = cur != null && prev != null ? cur - prev : null;
-  var cards = [
-    { t: "Lớp đang dạy", v: ov.activeClasses, s: ov.totalStudents + " học sinh", i: "users", c: "blue" },
-    { t: "Bài đang giao", v: ov.ongoingAssignments, s: soon48 + " bài sắp hết hạn", i: "file", c: "purple" },
-    { t: "Tỷ lệ hoàn thành", v: cur == null ? "—" : cur + "%", i: "check", c: "green",
-      s: delta == null ? "Chưa đủ dữ liệu so sánh" : '<b class="' + (delta >= 0 ? "up" : "down") + '">' + (delta > 0 ? "+" : "") + delta + '%</b> so với tuần trước' },
-    { t: "Cần xử lý", v: pending, s: "Bài tự luận chưa chấm", i: "alert", c: "red" }
-  ];
-  $("stats").innerHTML = cards.map(function (c) {
-    return '<a class="stat" href="#"><span class="tile ' + c.c + '">' + svg(c.i) + '</span><div class="stat-body">' +
-      '<div class="stat-label"><span>' + c.t + '</span>' + svg("right") + '</div>' +
-      '<p class="stat-value">' + c.v + '</p><p class="stat-sub" style="margin:0">' + c.s + '</p></div></a>';
-  }).join("");
+  /* Vườn lớp học */
+  const grid = $("#ov-garden-grid");
+  const healthy = GARDEN.filter((c) => c.pct >= HEALTHY_THRESHOLD).length;
+  $("#ov-garden-count").textContent = `${healthy}/${GARDEN.length} cây khỏe`;
+  grid.innerHTML = GARDEN.map((c) => `
+    <div class="ov-tree" data-class="${c.name}">
+      ${plantSvg(c.pct)}
+      <strong>${c.name}</strong>
+      <small>${c.pct}% đã nộp</small>
+      ${c.pct >= HEALTHY_THRESHOLD ? '<span class="badge">Cây khỏe</span>' : '<button class="btn" data-water>Tưới nước</button>'}
+    </div>`).join("");
+  grid.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-water]");
+    if (!btn) return;
+    const tree = btn.closest(".ov-tree");
+    tree.classList.add("is-watered");
+    btn.textContent = "Đã nhắc lớp"; btn.disabled = true;
+    window.Learnova.toast(`Đã gửi nhắc nộp bài tới ${tree.dataset.class}`);
+  });
 
-  /* ---------- Biểu đồ tiến độ hoàn thành ---------- */
-  function chart(weeks) {
-    var d = Store.weeklyProgress(null, weeks), last = d.length - 1;
-    var grid = [100, 80, 60, 40, 20, 0].map(function (v) { return '<i class="gl" style="bottom:' + v + '%"><span>' + v + '%</span></i>'; }).join("");
-    var cols = d.map(function (w, i) {
-      return '<div class="g" title="' + w.label + ": " + w.assignments + ' bài">' + (w.completion == null ? "<em>—</em>"
-        : '<div class="b' + (i === last ? " now" : "") + '" style="--h:' + w.completion + '%"><span>' + w.completion + "%</span></div>") + "</div>";
-    }).join("");
-    var xs = d.map(function (w) { return "<div><b>" + w.label + "</b><small>" + range(w.from, w.to) + "</small></div>"; }).join("");
-    var el = $("chart");
-    el.setAttribute("aria-label", "Tỷ lệ nộp bài theo tuần: " + d.map(function (w) { return w.label + " " + (w.completion == null ? "chưa có dữ liệu" : w.completion + "%"); }).join(", "));
-    el.innerHTML = '<div class="plot">' + grid + '<div class="groups">' + cols + '</div></div><div class="xl">' + xs + "</div>";
-  }
-  chart(4);
-  $("fPeriod").addEventListener("change", function (e) { chart(+e.target.value); });
+  /* Việc cần xử lý */
+  const pend = pendingGradingList().slice(0, 2);
+  const due = dueSoonList(pend.map((x) => x.a.id))[0];
+  const todo = pend.map((x, i) => `<li><div><strong>${x.a.title}</strong><small>${classLabel(x.a)} · ${subjectName(x.a.subject)} · ${x.count} bài chờ chấm</small></div>
+      <button class="btn btn-sm ${i === 0 ? "btn-primary" : ""}" data-go="#/assignments">${i === 0 ? "Chấm" : "Xem"}</button></li>`);
+  if (due) todo.push(`<li><div><strong>${due.a.title}</strong><small>${classLabel(due.a)} · ${subjectName(due.a.subject)} · còn ${due.missing} học sinh chưa nộp</small></div>
+      <span class="badge badge-warning">${dueBadge(due.a)}</span></li>`);
+  $("#ov-todo").innerHTML = todo.join("") || `<li class="muted">Không có việc cần xử lý.</li>`;
 
-  /* ---------- Việc cần xử lý ---------- */
-  var todo = [], pend = {};
-  DB.submissions.forEach(function (s) { if (s.status === "submitted") pend[s.assignmentId] = (pend[s.assignmentId] || 0) + 1; });
-  var top = Object.keys(pend).sort(function (x, y) { return pend[y] - pend[x]; })[0];
-  if (top) todo.push({ k: "bad", t: "Chấm " + pend[top] + " bài tự luận", s: A[top].title + " · " + who(A[top]) + " · " + dueTxt(A[top]), n: pend[top] });
-  var drafts = DB.assignments.filter(function (a) { return !a.published; });
-  if (drafts.length) todo.push({ k: "warn", t: "Hoàn thiện bài nháp", s: drafts[0].title + " · " + who(drafts[0]), n: drafts.length });
-  var next = DB.assignments.filter(function (a) { return Store.phaseOf(a, now) === "ongoing"; })
-    .sort(function (x, y) { return Date.parse(x.dueAt) - Date.parse(y.dueAt); })[0];
-  if (next) { var ns = Store.assignmentStats(next), miss = ns.targets - ns.submitted;
-    if (miss > 0) todo.push({ k: "warn", t: miss + " học sinh chưa nộp bài", s: next.title + " · " + dueTxt(next), n: miss }); }
-  var unread = DB.notifications.filter(function (n) { return n.userId === teacher.id && !n.read; }).length;
-  if (unread) todo.push({ k: "info", t: "Thông báo chưa đọc", s: "Có hoạt động mới từ học sinh", n: unread });
-  $("todo").innerHTML = todo.length ? todo.map(function (x) {
-    return '<li><i class="dot ' + x.k + '"></i><div class="todo-main"><b>' + esc(x.t) + "</b><small>" + esc(x.s) + '</small></div><span class="pill ' + x.k + '">' + x.n + "</span></li>";
-  }).join("") : '<li class="empty">Không có việc nào cần xử lý.</li>';
+  /* Biểu đồ cột theo tuần */
+  const weeks = weeklyRates();
+  $("#ov-chart").innerHTML = weeks.map((w, i) => `
+    <div class="ov-bar ${i === weeks.length - 1 ? "is-current" : ""}" style="height:${Math.max(w.pct, 8) * 0.78}%"><span>${w.pct}%</span><i></i></div>`).join("");
+  $("#ov-chart").insertAdjacentHTML("afterend", `<div class="ov-bar-labels">${weeks.map((w) => `<span class="muted" style="flex:1;text-align:center;padding-top:8px">${w.label}</span>`).join("")}</div>`);
+  $("#ov-chart-note").textContent = weeklyNote(weeks);
 
-  /* ---------- Bài tập & kiểm tra gần đây ---------- */
-  var recent = DB.assignments.filter(function (a) { return a.published; })
-    .sort(function (x, y) { return Date.parse(y.publishedAt) - Date.parse(x.publishedAt); }).slice(0, 5);
-  $("recent").innerHTML = recent.map(function (a) {
-    var r = Store.phaseOf(a, now) === "upcoming" ? null : Math.round(Store.assignmentStats(a).rate * 100);
-    return "<tr><td>" + esc(a.title) + '</td><td class="muted">' + esc(who(a)) + '</td><td class="muted">' + fmt(a.startAt) + '</td><td class="muted">' + fmt(a.dueAt) + "</td><td>" +
-      (r == null ? '<span class="muted">Sắp giao</span>' : '<div class="rate"><i><s class="' + (r >= 90 ? "hi" : "") + '" style="width:' + r + '%"></s></i><span>' + r + "%</span></div>") +
-      "</td><td>" + svg("right") + "</td></tr>";
-  }).join("");
+  /* Hoạt động gần đây */
+  const test = ASSIGNMENTS.filter((a) => a.kind === "Bài kiểm tra" && phaseOf(a) === "Đã kết thúc").sort((a, b) => b.due.localeCompare(a.due))[0];
+  const last = latestSubmission(), rec = [];
+  if (test) { const st = assignmentStats(test);
+    rec.push(`<li><div><strong>${test.title} · ${classLabel(test)}</strong><span class="badge">${st.submitted}/${st.expected} đã nộp</span></div><button class="btn btn-sm" data-go="#/assignments">Chi tiết</button></li>`); }
+  if (last) rec.push(`<li><div><strong>${last.s.name} vừa nộp bài ${last.a.grading === "manual" ? "tự luận" : last.a.title}</strong><small>${ago(last.at)} · ${last.a.title}</small></div><button class="btn btn-sm" data-go="#/assignments">Mở bài</button></li>`);
+  $("#ov-recent").innerHTML = rec.join("");
 
-  /* ---------- Hoạt động học sinh gần đây ---------- */
-  $("acts").innerHTML = DB.submissions.slice().sort(function (x, y) { return x.submittedAt < y.submittedAt ? 1 : -1; }).slice(0, 4).map(function (s) {
-    var st = S[s.studentId], a = A[s.assignmentId], ini = st.fullName.trim().split(" ").pop().charAt(0);
-    return '<li><span class="av t' + (ini.charCodeAt(0) % 4) + '">' + esc(ini) + '</span><div class="act-main"><b>' + esc(st.fullName) +
-      "</b><small>đã nộp bài " + esc(a.title) + " (" + esc(cn[st.classId]) + ")</small></div><time>" + ago(s.submittedAt) + "</time></li>";
-  }).join("");
-
-  /* ---------- Chấm đỏ chuông thông báo ---------- */
-  var dot = document.querySelector(".bell-dot"), bell = document.querySelector(".bell");
-  if (dot) dot.hidden = !unread;
-  if (bell) bell.setAttribute("aria-label", unread ? "Thông báo (" + unread + " chưa đọc)" : "Thông báo");
-}).catch(window.reportDataError);
+  root.addEventListener("click", (e) => { const t = e.target.closest("[data-go]"); if (t) location.hash = t.dataset.go; });
+}
