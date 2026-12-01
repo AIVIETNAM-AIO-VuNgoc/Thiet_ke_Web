@@ -1,0 +1,86 @@
+<a class="sb-brand" href="#/overview" aria-label="Learnova">
+  <img
+    class="sb-logo"
+    src="assets/images/learnova-logo.png"
+    alt="Learnova – Learn.Track.Grow"
+  />
+</a>
+<nav class="sb-nav" aria-label="Điều hướng chính">
+  <a class="sb-link" data-route="overview" href="#/overview">Tổng quan</a>
+
+  <a class="sb-link" data-route="classes" href="#/classes">Danh sách lớp</a>
+  <a class="sb-link" data-route="students" href="#/students"
+    >Danh sách học sinh</a
+  >
+  <a class="sb-link" data-route="question-bank" href="#/question-bank"
+    >Ngân hàng câu hỏi</a
+  >
+  <a class="sb-link" data-route="assignments" href="#/assignments"
+    >Danh sách bài</a
+  >
+  <a class="sb-link" data-route="results" href="#/results">Chi tiết kết quả</a>
+
+  <a class="sb-link" data-route="analytics" href="#/analytics"
+    >Phân tích học tập</a
+  >
+</nav>
+
+<!-- Tài khoản + Cài đặt ở cuối sidebar -->
+<div class="sb-bottom">
+  <a class="sb-profile" href="#/profile" title="Thông tin cá nhân">
+    <span class="sb-avatar" id="sb-avatar" aria-hidden="true"></span>
+    <span class="sb-who"
+      ><strong id="sb-name"></strong><small id="sb-role"></small
+    ></span>
+  </a>
+  <a
+    class="sb-link sb-btn"
+    data-route="settings"
+    href="#/settings"
+    aria-label="Cài đặt"
+    title="Cài đặt"
+  >
+    <svg
+      class="sb-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <circle cx="12" cy="12" r="3"></circle>
+      <path
+        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+      ></path>
+    </svg>
+  </a>
+  <button
+    type="button"
+    class="sb-btn"
+    id="sb-menu-btn"
+    aria-label="Menu tài khoản"
+    aria-expanded="false"
+    aria-controls="sb-menu"
+  >
+    ⋯
+  </button>
+  <div class="sb-menu" id="sb-menu" hidden>
+    <a href="#/profile">Thông tin cá nhân</a>
+    <a href="#/billing">Thanh toán</a>
+    <button type="button" id="sb-logout">Đăng xuất</button>
+  </div>
+</div>
+<div
+  class="sb-resize"
+  id="sb-resize"
+  role="separator"
+  aria-label="Điều chỉnh độ rộng thanh bên"
+  aria-orientation="vertical"
+  aria-controls="sidebar-mount"
+  aria-valuemin="220"
+  aria-valuemax="360"
+  aria-valuenow="260"
+  tabindex="0"
+  title="Kéo để đổi độ rộng. Phím ←/→ để chỉnh, nhấp đúp hoặc Enter để đặt lại."
+></div>

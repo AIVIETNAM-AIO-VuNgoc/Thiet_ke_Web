@@ -1,0 +1,72 @@
+/* Bảng màu, bo góc và các biến nền tảng dùng chung toàn bộ Learnova. */
+:root {
+  /* ---- Màu nền ---- */
+  --color-chrome: #eae3d1;        /* nền sidebar */
+  --color-topbar: var(--color-chrome);
+  --color-bg: #f1ecdd;            /* nền vùng nội dung */
+  --color-surface: #fcf9f2;       /* thẻ / card */
+  --color-surface-2: #f6f1e4;     /* nền phụ (hover) */
+  --color-border: #e6dfcc;
+
+  /* ---- Màu thương hiệu ---- */
+  --color-primary: #2d6a4a;
+  --color-brand-heading: #20580b; /* xanh chữ LEARNOVA trong logo */
+  --color-primary-dark: #235540;
+  --color-primary-soft: #e4efe5;
+  --color-primary-soft-border: #b9d3bf;
+  --color-chart: #a9c4a0;
+  --color-chart-strong: #235540;
+
+  /* ---- Chữ ---- */
+  --color-text: #1f2a24;
+  --color-muted: #6b7068;
+  --color-faint: #9a9d92;
+  --color-on-primary: #ffffff;
+
+  /* ---- Trạng thái ---- */
+  --color-warning-bg: #f8e6c0;
+  --color-warning-text: #8a5a12;
+  --color-danger-bg: #f2dad3;
+  --color-danger: #a33b24;
+  --color-danger-soft: #f6dcd6;
+  --color-info-bg: #e1efe4;
+  --color-info-text: #2d6a4a;
+
+  /* ---- Font ---- */
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-heading: "Baloo 2", "Be Vietnam Pro", "Segoe UI", sans-serif;
+  --font-page-title: "Poffina", "Baloo 2", "Be Vietnam Pro", sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 14.5px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fs-3xl: 34px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* ---- Khoảng cách / bo góc / bóng ---- */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 18px; --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(60, 50, 20, .05);
+  --shadow-pop: 0 12px 32px rgba(60, 50, 20, .16);
+
+  /* ---- Layout ---- */
+  --sidebar-w: 260px;
+  --topbar-h: 108px;
+}
+
+:root {
+  /* ---- Màu theo môn học & mức đánh giá ---- */
+  --color-subject-toan: #2d6a4a;
+  --color-subject-van: #c9822b;
+  --color-subject-anh: #4a7fb0;
+  --color-level-tot: #2d6a4a;
+  --color-level-dat: #a9c4a0;
+  --color-level-chua: #e2a999;
+}

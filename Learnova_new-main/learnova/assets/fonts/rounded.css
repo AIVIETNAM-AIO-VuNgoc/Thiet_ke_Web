@@ -1,0 +1,18 @@
+/* Baloo 2, Google Fonts / Ek Type. Giấy phép: Baloo2-OFL.txt. */
+@font-face {
+  font-family: "Baloo 2";
+  src: url("./Baloo2-Variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+/* Bản bổ sung tiếng Việt cho bài tập: Poffina-VN-NOTICE.txt, Poffina-LICENSE.txt. */
+@font-face {
+  font-family: "Poffina";
+  src: url("./Poffina-Vietnamese-Regular.ttf?v=5") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 145%;
+}

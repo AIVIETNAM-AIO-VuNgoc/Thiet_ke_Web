@@ -1,0 +1,8 @@
+/* Màu, font, khung trang và các thành phần dùng chung lấy từ giao diện giáo viên. */
+.student-placeholder {
+  min-height: 240px;
+}
+.student-placeholder .card-sub {
+  margin-top: var(--space-3);
+  max-width: 60ch;
+}

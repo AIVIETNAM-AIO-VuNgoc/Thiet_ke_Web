@@ -1,0 +1,81 @@
+<section class="page-res">
+  <!-- Danh sách bài: giữ nguyên giao diện trang "Danh sách bài", bỏ Giao bài / Tạo bài mới -->
+  <div class="card" id="res-list">
+    <div class="res-head">
+      <div class="tabs" id="res-tabs"></div>
+    </div>
+    <div class="toolbar">
+      <input
+        class="input grow"
+        id="res-search"
+        type="search"
+        placeholder="Tìm theo tên bài..."
+      />
+      <select class="select" id="res-class">
+        <option value="">Lớp: Tất cả</option>
+      </select>
+      <select class="select" id="res-subject">
+        <option value="">Môn: Tất cả</option>
+      </select>
+      <select class="select" id="res-kind">
+        <option value="">Loại bài: Tất cả</option>
+        <option>Bài tập</option>
+        <option>Bài kiểm tra</option>
+      </select>
+      <select class="select" id="res-sort">
+        <option value="new">Sắp xếp: Mới nhất</option>
+        <option value="due">Hạn nộp gần nhất</option>
+      </select>
+      <button class="btn" id="res-clear-filter" type="button" hidden>
+        Xóa bộ lọc
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table class="table res-table">
+        <thead>
+          <tr>
+            <th>Tên bài</th>
+            <th>Môn</th>
+            <th>Lớp</th>
+            <th>Loại</th>
+            <th>Hạn nộp</th>
+            <th>Tiến độ</th>
+            <th>Điểm TB</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="res-body"></tbody>
+      </table>
+    </div>
+    <div class="res-foot">
+      <span class="muted" id="res-range"></span>
+      <div class="pagination" id="res-pages"></div>
+    </div>
+  </div>
+
+  <!-- Chi tiết kết quả & chấm bài: hiện ra sau khi bấm "Chấm bài" -->
+  <div class="card" id="res-grade" hidden>
+    <div class="rg-top">
+      <button class="btn" id="rg-back" type="button">← Danh sách bài</button>
+      <div class="rg-title">
+        <h2 id="rg-name"></h2>
+        <p class="muted" id="rg-meta"></p>
+      </div>
+    </div>
+    <div class="rg-stats" id="rg-stats"></div>
+    <div class="rg-layout">
+      <aside class="rg-roster" aria-label="Danh sách học sinh">
+        <div class="tabs" id="rg-tabs"></div>
+        <input
+          class="input"
+          id="rg-search"
+          type="search"
+          placeholder="Tìm học sinh..."
+        />
+        <ul class="rg-students" id="rg-students"></ul>
+      </aside>
+      <div class="rg-work" id="rg-work"></div>
+    </div>
+  </div>
+</section>
