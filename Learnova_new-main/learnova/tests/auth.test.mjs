@@ -134,6 +134,18 @@ test("Lưu trữ bị chặn trả lỗi thay vì báo đăng nhập thành côn
 
 const registration = (overrides = {}) => ({ name: "Trần Minh Anh", email: "minhanh@example.com", password: "Matkhau123!", confirmPassword: "Matkhau123!", role: "teacher", ...overrides });
 
+test("Đăng ký cả hai vai trò yêu cầu đủ chữ, số, ký tự đặc biệt và tối thiểu 8 ký tự", async () => {
+  for (const role of ["teacher", "student"]) {
+    for (const password of ["Ab12!xy", "12345678!", "abcdefgh!", "Abcdef12", "Abcdef1 "]) {
+      const result = await registerAccount(registration({ role, password, confirmPassword: password }));
+      assert.equal(result.ok, false, `${role}: ${password}`);
+      assert.equal(result.field, "password");
+    }
+    const password = "Abcdef1!";
+    assert.equal((await registerAccount(registration({ role, email: `${role}@example.com`, password, confirmPassword: password }))).ok, true);
+  }
+});
+
 test("Tạo giáo viên, chuẩn hóa họ tên/email, đăng nhập lại và giữ tài khoản sau đăng xuất", async () => {
   const created = await registerTeacher(registration({ name: "  Trần   Minh Anh ", email: " MINHANH@EXAMPLE.COM " }));
   assert.equal(created.ok, true);
