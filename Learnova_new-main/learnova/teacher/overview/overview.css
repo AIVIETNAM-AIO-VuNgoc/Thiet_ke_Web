@@ -2,7 +2,7 @@
 .ov-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
 .ov-action { display: flex; align-items: center; gap: var(--space-4); text-align: left; padding: var(--space-5); border-radius: var(--radius-lg); border: 1px solid var(--color-primary-soft-border); background: var(--color-primary-soft); transition: transform .15s; }
 .ov-action:hover { transform: translateY(-2px); }
-.ov-action strong { display: block; font-size: var(--fs-md); }
+.ov-action strong { display: block; font-family: var(--font-heading); font-size: var(--fs-md); font-weight: var(--fw-bold); }
 .ov-action small { color: var(--color-muted); }
 .ov-ico { width: 44px; height: 44px; flex: none; border-radius: var(--radius-md); background: var(--color-surface); display: grid; place-items: center; font-size: 20px; color: var(--color-primary-dark); }
 .ov-action--primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }

@@ -14,9 +14,10 @@
 .cl-col-actions { width: 164px; }
 .cl-table td:nth-child(6) { overflow-wrap: anywhere; }
 .cl-table td:nth-child(3), .cl-table td:nth-child(4) { white-space: nowrap; }
+.cl-table th:nth-child(4), .cl-table td:nth-child(4) { text-align: center; }
 .cl-table td:first-child { font-weight: var(--fw-semibold); }
 .cl-table th:first-child, .cl-table td:first-child,
-.cl-table th:nth-child(6), .cl-table th:last-child { text-align: center; }
+.cl-table th:nth-child(5), .cl-table th:nth-child(6), .cl-table th:last-child { text-align: center; }
 .cl-table td.code { color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cl-table small { display: block; color: var(--color-muted); }
 .cl-foot { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between; align-items: center; margin-top: var(--space-4); }

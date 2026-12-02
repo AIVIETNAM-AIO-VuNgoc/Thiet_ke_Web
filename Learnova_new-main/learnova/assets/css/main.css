@@ -163,6 +163,8 @@ button {
   background: var(--color-surface-2);
 }
 .btn-primary {
+  font-family: var(--font-heading);
+  font-weight: var(--fw-bold);
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-on-primary);
@@ -305,6 +307,12 @@ button {
 }
 .toolbar .select {
   width: auto;
+}
+.toolbar .input,
+.toolbar .select,
+.toolbar .btn:not(.btn-primary):not(.btn-danger) {
+  font-family: var(--font-heading);
+  font-weight: var(--fw-regular);
 }
 
 /* =============== TÀI LIỆU PHÁP LÝ (Chính sách / Điều khoản) =============== */
@@ -583,14 +591,16 @@ button {
   flex-wrap: wrap;
 }
 .tabs button {
+  font-family: var(--font-heading);
   border: 0;
   background: transparent;
   padding: 9px 18px;
   border-radius: var(--radius-pill);
   color: var(--color-muted);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
 }
 .tabs button.is-active {
+  font-weight: var(--fw-bold);
   background: var(--color-primary);
   color: #fff;
 }

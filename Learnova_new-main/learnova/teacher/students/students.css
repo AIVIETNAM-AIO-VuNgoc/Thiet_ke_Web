@@ -10,7 +10,7 @@
 .st-table td:first-child { font-weight: var(--fw-semibold); }
 .st-table .st-code, .st-table .st-dob { white-space: nowrap; }
 .st-table .st-student-name { font-weight: var(--fw-semibold); }
-.st-table .st-name-heading, .st-table .st-student-name,
+.st-table .st-name-heading, .st-table .st-student-name { text-align: left; }
 .st-table th:last-child { text-align: center; }
 .st-table td { vertical-align: middle; }
 .st-table small { display: block; color: var(--color-muted); font-size: var(--fs-xs); }

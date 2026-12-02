@@ -1,14 +1,4 @@
 <section class="page-students">
-  <div class="st-heading">
-    <div class="st-top-actions">
-      <button class="btn btn-primary" id="st-add" type="button">+ Thêm học sinh</button>
-      <button class="btn list-filter-trigger" id="st-actions-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="st-actions-menu">Thao tác</button>
-      <div class="st-menu" id="st-actions-menu" popover="auto" role="menu" aria-label="Thao tác danh sách">
-        <button type="button" role="menuitem" data-bulk="delete">Xóa học sinh</button>
-        <button type="button" role="menuitem" data-bulk="report">Gửi báo cáo cho phụ huynh</button>
-      </div>
-    </div>
-  </div>
   <div class="toolbar">
     <select class="select" id="st-class" aria-label="Lớp học"></select>
     <input
@@ -29,6 +19,16 @@
       <option value="overdue-desc">Nhiều bài quá hạn nhất trước</option>
     </select>
   </div>
+  <div class="st-heading">
+    <div class="st-top-actions">
+      <button class="btn btn-primary" id="st-add" type="button">+ Thêm học sinh</button>
+      <button class="btn list-filter-trigger" id="st-actions-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="st-actions-menu">Thao tác</button>
+      <div class="st-menu" id="st-actions-menu" popover="auto" role="menu" aria-label="Thao tác danh sách">
+        <button type="button" role="menuitem" data-bulk="delete">Xóa học sinh</button>
+        <button type="button" role="menuitem" data-bulk="report">Gửi báo cáo cho phụ huynh</button>
+      </div>
+    </div>
+  </div>
   <div class="stat-grid st-stats" id="st-stats"></div>
   <div class="card">
     <h2 class="card-title">Danh sách học sinh</h2>
@@ -36,12 +36,12 @@
       <table class="table">
         <colgroup>
           <col class="st-selection" style="width: 48px" hidden />
-          <col style="width: 24%" />
-          <col style="width: 14%" />
-          <col style="width: 12%" />
-          <col style="width: 22%" />
-          <col style="width: 13%" />
+          <col style="width: 20%" />
           <col style="width: 15%" />
+          <col style="width: 13%" />
+          <col style="width: 22%" />
+          <col style="width: 14%" />
+          <col style="width: 16%" />
         </colgroup>
         <thead>
           <tr>
