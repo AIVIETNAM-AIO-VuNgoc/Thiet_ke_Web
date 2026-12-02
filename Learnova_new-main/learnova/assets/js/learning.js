@@ -31,11 +31,8 @@ const savedAssignments = readStore('learnova.assignments', []);
 if (Array.isArray(savedAssignments)) for (const a of savedAssignments) {
   if (!a.id || ASSIGNMENT_BY_ID[a.id] || !Array.isArray(a.classIds)) continue;
   ASSIGNMENTS.push(a); ASSIGNMENT_BY_ID[a.id] = a;
-  if (a.status === 'Bản nháp' || toDate(a.created) > DEMO_NOW) continue;
-  for (const s of STUDENTS.filter(s => a.classIds.includes(s.classId))) {
-    const r = {assignmentId:a.id, studentId:s.id, submitted:false, graded:false, score:null, at:null};
-    SUBMISSIONS.push(r); JOINED.push({...r, a, s});
-  }
+  if (toDate(a.created) > DEMO_NOW) continue;
+  syncAssignmentRoster(a);
 }
 const savedGrades = readStore('learnova.grades', {});
 for (const r of JOINED) {
@@ -55,15 +52,23 @@ export function saveGrade(row, score, comment, { automatic = false } = {}) {
   return true;
 }
 export function createAssignment(values) {
-  const a = { ...values, id: `custom-${Date.now()}`, created:toISO(DEMO_NOW), grading:'manual', status:'Đã giao' };
+  const a = { ...values, id: `custom-${Date.now()}`, created:toISO(DEMO_NOW), grading:'manual', status:values.draft ? 'Bản nháp' : 'Đã giao' };
   const saved = readStore('learnova.assignments', []);
   if (!writeStore('learnova.assignments', [...saved, a])) return null;
   ASSIGNMENTS.push(a); ASSIGNMENT_BY_ID[a.id] = a;
-  for (const s of STUDENTS.filter(s => a.classIds.includes(s.classId))) {
-    const r = {assignmentId:a.id, studentId:s.id, submitted:false, graded:false, score:null, at:null};
-    SUBMISSIONS.push(r); JOINED.push({...r, a, s});
-  }
+  syncAssignmentRoster(a);
   return a;
+}
+export function syncAssignmentRoster(a) {
+  if (a.draft || a.status === 'Bản nháp' || a.deleted) return;
+  for (const s of STUDENTS.filter(s => (a.classIds || []).includes(s.classId))) {
+    let row = SUBMISSIONS.find(r => r.assignmentId === a.id && r.studentId === s.id);
+    if (!row) {
+      row = {assignmentId:a.id, studentId:s.id, submitted:false, graded:false, score:null, at:null};
+      SUBMISSIONS.push(row);
+    }
+    if (!JOINED.some(r => r.assignmentId === a.id && r.studentId === s.id)) JOINED.push({...row, a, s});
+  }
 }
 const commentKey = id => `learnova.comment.${id}`;
 export function approvedComment(id) { return readStore(commentKey(id), null); }
