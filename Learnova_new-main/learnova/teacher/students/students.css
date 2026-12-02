@@ -3,7 +3,7 @@
 .st-stats .stat-card { min-width: 0; overflow-wrap: anywhere; }
 .page-students .toolbar > * { min-width: 0; max-width: 100%; }
 .page-students > .card { min-width: 0; }
-.st-table .table { min-width: 960px; table-layout: fixed; }
+.st-table .table { min-width: 1040px; table-layout: fixed; }
 .st-table th, .st-table td { padding-left: 12px; padding-right: 12px; }
 .st-table td:nth-child(2), .st-table td:nth-child(3), .st-table td:last-child { white-space: nowrap; }
 .st-table td:nth-child(1), .st-table td:nth-child(4), .st-table td:nth-child(5) { overflow-wrap: anywhere; }

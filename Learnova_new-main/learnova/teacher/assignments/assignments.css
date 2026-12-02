@@ -1,46 +1,45 @@
 .asg-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
   gap: var(--space-4);
   flex-wrap: wrap;
   margin-bottom: var(--space-4);
 }
-.asg-table th:first-child,
 .asg-table td:first-child {
-  width: 42px;
-  min-width: 42px;
-  text-align: center;
-  vertical-align: middle;
-  padding: 10px 8px;
-}
-.asg-table td:nth-child(2) {
   font-weight: var(--fw-semibold);
   min-width: 240px;
 }
-.asg-table td:nth-child(2) small {
+.asg-table td:first-child small {
   display: block;
   font-weight: var(--fw-regular);
   color: var(--color-muted);
-  margin-top: 2px;
 }
-#asg-check-all,
-.asg-row-check {
-  width: 16px;
-  height: 16px;
-  margin: 0 auto;
-  display: inline-block;
-  vertical-align: middle;
-  accent-color: var(--color-primary);
-  cursor: pointer;
+.asg-progress {
+  min-width: 170px;
+  font-size: var(--fs-xs);
+  color: var(--color-muted);
 }
-#asg-confirm-assign[hidden] {
-  display: none !important;
+.asg-progress i {
+  display: block;
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: var(--color-chrome);
+  overflow: hidden;
+}
+.asg-progress b {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
 }
 .page-asg {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
+}
+.page-asg .tabs {
+  max-width: 100%;
+  flex-wrap: wrap;
 }
 .page-asg > .card {
   min-width: 0;
@@ -53,27 +52,9 @@
   text-align: left;
   font-weight: 600;
   text-decoration: underline;
-  cursor: pointer;
-}
-.asg-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 14px;
-  margin-top: 8px;
-  border-top: 1px solid var(--color-border);
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.asg-foot-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto;
-  flex-wrap: wrap;
 }
 .asg-dialog {
-  width: min(920px, 95vw);
+  width: min(900px, 94vw);
 }
 .asg-form {
   display: grid;
@@ -96,9 +77,6 @@
   border-radius: 12px;
   overflow-wrap: anywhere;
 }
-.asg-table th:last-child,
 .asg-table td:last-child {
-  width: 110px;
-  min-width: 110px;
-  text-align: center;
+  min-width: 190px;
 }

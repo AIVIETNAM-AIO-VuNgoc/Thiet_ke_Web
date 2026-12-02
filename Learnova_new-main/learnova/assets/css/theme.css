@@ -1,7 +1,8 @@
 /* Bảng màu, bo góc và các biến nền tảng dùng chung toàn bộ Learnova. */
 :root {
   /* ---- Màu nền ---- */
-  --color-chrome: #eae3d1;        /* be: sidebar + topbar (1 khối liền nhau) */
+  --color-chrome: #eae3d1;        /* nền sidebar */
+  --color-topbar: var(--color-chrome);
   --color-bg: #f1ecdd;            /* nền vùng nội dung */
   --color-surface: #fcf9f2;       /* thẻ / card */
   --color-surface-2: #f6f1e4;     /* nền phụ (hover) */
@@ -32,6 +33,7 @@
 
   /* ---- Font ---- */
   --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-heading: "Baloo 2", "Be Vietnam Pro", "Segoe UI", sans-serif;
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-base: 14.5px;
@@ -54,7 +56,7 @@
 
   /* ---- Layout ---- */
   --sidebar-w: 260px;
-  --topbar-h: 84px;
+  --topbar-h: 108px;
 }
 
 :root {

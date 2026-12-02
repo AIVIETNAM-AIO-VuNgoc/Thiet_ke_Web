@@ -1,35 +1,73 @@
-/* Topbar: 1 thanh be phủ ngang, KHÔNG viền / KHÔNG bo – nối liền sidebar */
+/* Thanh tiêu đề xanh dùng chung cho mọi trang trong ứng dụng. */
 .topbar {
+  display: block;
+  top: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+  background: var(--color-bg);
+}
+.tb-surface {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding: 0 var(--space-8);
+  min-height: var(--topbar-h);
+  min-width: 0;
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-topbar);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 6px 18px rgba(35, 85, 64, 0.14);
 }
 .tb-burger {
   display: none;
   border: 0;
   background: transparent;
+  color: var(--color-primary-dark);
   padding: 6px;
   border-radius: var(--radius-sm);
 }
 .tb-title {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-3);
   flex: 1;
   min-width: 0;
 }
 .tb-crumbs {
   font-size: var(--fs-sm);
-  color: var(--color-muted);
+  color: var(--color-primary-dark);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .tb-crumbs span + span::before {
   content: "›";
   margin: 0 6px;
 }
+.tb-crumbs a {
+  border-radius: 3px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s;
+}
+.tb-crumbs a:hover, .tb-crumbs a:focus-visible {
+  color: var(--color-primary);
+  text-decoration-color: currentColor;
+}
+.tb-crumbs [aria-current="page"] {
+  font-weight: var(--fw-medium);
+}
 .tb-title h1 {
+  font-family: var(--font-heading);
   font-size: var(--fs-2xl);
-  font-weight: var(--fw-bold);
-  line-height: 1.2;
+  font-weight: 700;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
 }
 .tb-actions {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -41,7 +79,8 @@
   gap: 6px;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
-  background: var(--color-primary-soft);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   color: var(--color-primary-dark);
   font-weight: var(--fw-semibold);
   font-size: var(--fs-sm);
@@ -54,8 +93,9 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: var(--color-primary-dark);
+  background: rgba(255, 255, 255, 0.14);
   display: grid;
   place-items: center;
 }
@@ -73,6 +113,12 @@
   font-weight: var(--fw-bold);
   display: grid;
   place-items: center;
+}
+.tb-bell:hover, .tb-burger:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.tb-bell:focus-visible, .tb-burger:focus-visible {
+  outline-color: var(--color-primary);
 }
 .tb-badge[data-zero="true"] {
   display: none;
@@ -175,7 +221,10 @@
 }
 @media (max-width: 960px) {
   .topbar {
-    padding: 0 var(--space-4);
+    padding: var(--space-2) var(--space-3) 0;
+  }
+  .tb-surface {
+    padding: var(--space-4);
   }
   .tb-burger {
     display: block;

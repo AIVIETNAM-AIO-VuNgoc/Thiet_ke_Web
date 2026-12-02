@@ -1,6 +1,7 @@
 import {
   ASSIGNMENTS,
   ASSIGNMENT_BY_ID,
+  JOINED,
   SUBJECTS,
   CLASSES,
   QUESTIONS,
@@ -10,11 +11,13 @@ import {
   subjectName,
   phaseOf,
   fmtDate,
+  fmtScore,
 } from "../../assets/js/data.js";
 import {
   esc,
   activeClasses,
   createAssignment,
+  saveGrade,
 } from "../../assets/js/learning.js";
 
 const ASG_EXT_KEY = "learnova.asg.ext";
@@ -51,133 +54,25 @@ function injectAsgStyles() {
   st.id = "asg-ext-styles";
   st.textContent = `
     .asg-head-actions { display:flex; gap:8px; align-items:center; }
+    .asg-foot { display:flex; justify-content:space-between; align-items:center; padding-top:12px; flex-wrap:wrap; gap:10px; }
+    .asg-row-actions { white-space:nowrap; }
+    .asg-row-actions .btn { margin-right:4px; }
     .asg-wizard-dialog { max-width:920px; width:95vw; }
-    .asg-stepper { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:18px; }
-    .asg-step { padding:9px 12px; border-radius:8px; background:var(--surface-2,#f1f5f9); font-size:13px; font-weight:600; color:#64748b; text-align:center; border:1px solid var(--border,#e2e8f0); }
-    .asg-step.is-active { background:var(--color-primary,#166534); color:#fff; border-color:var(--color-primary,#166534); }
+    .asg-stepper { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:16px; }
+    .asg-step { padding:8px 12px; border-radius:8px; background:var(--surface-2,#f1f5f9); font-size:13px; font-weight:600; color:#64748b; text-align:center; border:1px solid var(--border,#e2e8f0); }
+    .asg-step.is-active { background:var(--primary,#2563eb); color:#fff; border-color:var(--primary,#2563eb); }
     .asg-step.is-done { background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
-
-    /* Cụm thông tin & form */
-    .asg-info-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 16px 18px;
-      margin-bottom: 16px;
-    }
-    .asg-info-box-title {
-      font-size: 14.5px;
-      font-weight: 700;
-      color: #0f172a;
-      margin: 0 0 14px 0;
-      padding-bottom: 9px;
-      border-bottom: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .asg-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px 16px;
-    }
-    .asg-grid-2 > label,
-    .asg-field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #334155;
-    }
-    .asg-col-full { grid-column: 1 / -1; }
-    @media (max-width:720px) { .asg-grid-2 { grid-template-columns: 1fr; } }
-
+    .asg-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media (max-width:720px) { .asg-grid-2 { grid-template-columns:1fr; } }
     .asg-err-box { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; padding:10px 12px; border-radius:8px; font-size:13px; margin-bottom:12px; }
     .asg-warn-box { background:#fffbeb; color:#b45309; border:1px solid #fde68a; padding:10px 12px; border-radius:8px; font-size:13px; margin-bottom:12px; }
-
-    /* Cụm danh sách câu hỏi */
-    .asg-q-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 14px 16px;
-      border: 1px solid #e2e8f0;
-      border-left: 4px solid var(--color-primary, #166534);
-      border-radius: 10px;
-      background: #ffffff;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-    }
+    .asg-q-item { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:10px 12px; border:1px solid var(--border,#e2e8f0); border-radius:10px; background:#fff; margin-bottom:8px; }
     .asg-q-item.is-dragging { opacity:0.5; border-style:dashed; }
-    .asg-q-tools { display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; }
-    .asg-q-badge {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--color-primary, #166534);
-      background: var(--color-primary-soft, #dcfce7);
-      padding: 3px 9px;
-      border-radius: 6px;
-    }
-
-    /* Card chỉnh sửa trực tiếp câu hỏi trong Chi tiết */
-    .asg-det-q-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-left: 4px solid var(--color-primary, #166534);
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 12px;
-    }
-    .asg-det-q-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .asg-det-opt-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .asg-det-opt-row input[type="radio"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--color-primary, #166534);
-      cursor: pointer;
-    }
-
-    /* Danh sách bài đã chọn trong form Giao bài */
-    .asg-selected-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 180px;
-      overflow-y: auto;
-    }
-    .asg-selected-chip {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 13.5px;
-    }
-
+    .asg-q-tools { display:flex; gap:4px; flex-shrink:0; flex-wrap:wrap; }
     .asg-picker-list { max-height:280px; overflow:auto; border:1px solid var(--border,#e2e8f0); border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px; }
-    .asg-picker-row { display:flex; align-items:flex-start; gap:8px; padding:8px 10px; border-radius:6px; background:var(--surface-2,#f8fafc); font-size:13px; }
-    .asg-summary-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; display:grid; gap:8px; font-size:13.5px; }
-    .asg-det-foot { display:flex; justify-content:space-between; align-items:center; width:100%; flex-wrap:wrap; gap:10px; }
-    .asg-det-foot-left, .asg-det-foot-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .asg-picker-row { display:flex; align-items:flex-start; gap:8px; padding:6px 8px; border-radius:6px; background:var(--surface-2,#f8fafc); font-size:13px; }
+    .asg-summary-card { background:var(--surface-2,#f8fafc); border:1px solid var(--border,#e2e8f0); border-radius:10px; padding:14px; display:grid; gap:8px; font-size:14px; }
+    .badge-danger { background:#fee2e2; color:#b91c1c; }
   `;
   document.head.appendChild(st);
 }
@@ -228,85 +123,21 @@ function toLocalDT(val, timeSuffix = "23:59") {
   return `${val}T${timeSuffix}`;
 }
 
-function resolveQuestionsList(asg) {
-  if (Array.isArray(asg?.questions) && asg.questions.length) {
-    return asg.questions.map((q) => ({ ...q }));
-  }
-  if (Array.isArray(asg?.questionIds) && asg.questionIds.length) {
-    return asg.questionIds
-      .map((id) => QUESTIONS.find((q) => q.id === id))
-      .filter(Boolean)
-      .map((q) => ({ ...q }));
-  }
-  return [];
+function getAllKnownStudents() {
+  const map = new Map();
+  JOINED.forEach((r) => {
+    if (r.s && !map.has(r.studentId)) {
+      map.set(r.studentId, {
+        id: r.studentId,
+        name: r.s.name,
+        classId: r.s.classId,
+      });
+    }
+  });
+  return [...map.values()];
 }
 
-function exportAssignmentToPdfWindow(asg, qList) {
-  const win = window.open("", "_blank", "width=860,height=900");
-  if (!win) {
-    toast(
-      "Trình duyệt đang chặn cửa sổ bật lên. Vui lòng cho phép popup để xuất PDF.",
-    );
-    return;
-  }
-  const questionsHtml = qList
-    .map((q, i) => {
-      let body = "";
-      if (q.options && q.options.length) {
-        body = `<ul style="list-style:none;padding-left:14px;margin:6px 0 0;">
-          ${q.options
-            .map(
-              (o, oi) =>
-                `<li style="margin:3px 0;"><b>${String.fromCharCode(65 + oi)}.</b> ${esc(o)}</li>`,
-            )
-            .join("")}
-        </ul>`;
-      } else {
-        body = `<div style="margin-top:8px;color:#475569;">Đáp án: ............................................................</div>`;
-      }
-      return `<div style="margin-bottom:16px;page-break-inside:avoid;">
-        <div><b>Câu ${i + 1}:</b> ${esc(q.q)}</div>
-        ${body}
-      </div>`;
-    })
-    .join("");
-
-  win.document.write(`<!DOCTYPE html>
-  <html lang="vi">
-  <head>
-    <meta charset="utf-8">
-    <title>${esc(asg.title)}</title>
-    <style>
-      body { font-family: "Times New Roman", serif; padding: 32px 42px; color: #0f172a; line-height: 1.5; }
-      .header { text-align: center; border-bottom: 1.5px solid #0f172a; padding-bottom: 12px; margin-bottom: 20px; }
-      .header h1 { font-size: 20px; margin: 0 0 6px; text-transform: uppercase; }
-      .meta { font-size: 14px; color: #334155; }
-      .student-box { display: flex; justify-content: space-between; margin-bottom: 18px; font-size: 14px; }
-    </style>
-  </head>
-  <body>
-    <div class="header">
-      <h1>${esc(asg.title)}</h1>
-      <div class="meta">Môn: ${esc(subjectName(asg.subject))} · Loại: ${esc(asg.kind)} · Thời gian: ${asg.duration || 45} phút · Tổng số: ${qList.length} câu</div>
-    </div>
-    <div class="student-box">
-      <span>Họ và tên học sinh: ....................................................</span>
-      <span>Lớp: ....................</span>
-    </div>
-    ${asg.description ? `<p style="font-style:italic;margin-bottom:16px;">Hướng dẫn: ${esc(asg.description)}</p>` : ""}
-    ${questionsHtml || "<p>Chưa có câu hỏi trong đề.</p>"}
-    <script>window.onload = function(){ window.print(); };</script>
-  </body>
-  </html>`);
-  win.document.close();
-}
-
-export function mountAssignmentFlows(
-  root,
-  refresh,
-  preset,
-  selectionApi = null,
-) {
+export function mountAssignmentFlows(root, refresh, preset) {
   injectAsgStyles();
 
   const dlg = document.createElement("dialog");
@@ -318,21 +149,30 @@ export function mountAssignmentFlows(
   subDlg.className = "dialog";
   root.append(subDlg);
 
+  let current = null;
+
   const shell = (title, body, foot = "") => {
-    dlg.innerHTML = `<div class="dialog-head"><h2 id="asg-dialog-title">${esc(title)}</h2><button class="dialog-x" data-close aria-label="Đóng">×</button></div><div class="dialog-body">${body}</div><div class="dialog-foot">${foot}</div>`;
+    dlg.innerHTML = `<div class="dialog-head"><h2 id="asg-dialog-title">${esc(title)}</h2><button class="dialog-x" data-close aria-label="Đóng">×</button></div><div class="dialog-body">${body}</div><div class="dialog-foot">${foot}<button class="btn" data-close>Đóng</button></div>`;
     if (!dlg.open) dlg.showModal();
   };
 
   // =========================================================================
-  // TẠO BÀI MỚI (4 BƯỚC)
+  // DB02, DB03, DB04: FORM TẠO / CHỈNH SỬA ĐỀ NHIỀU BƯỚC
   // =========================================================================
   function openWizard(editAsg = null, preselectedQuestionIds = []) {
     const isEdit = Boolean(editAsg);
     const stStats = editAsg ? assignmentStats(editAsg) : { submitted: 0 };
     const isLocked = isEdit && stStats.submitted > 0;
 
-    let initialQuestions = resolveQuestionsList(editAsg);
-    if (!initialQuestions.length && preselectedQuestionIds.length) {
+    let initialQuestions = [];
+    if (editAsg?.questions?.length) {
+      initialQuestions = editAsg.questions.map((q) => ({ ...q }));
+    } else if (editAsg?.questionIds?.length) {
+      initialQuestions = editAsg.questionIds
+        .map((id) => QUESTIONS.find((q) => q.id === id))
+        .filter(Boolean)
+        .map((q) => ({ ...q }));
+    } else if (preselectedQuestionIds.length) {
       initialQuestions = preselectedQuestionIds
         .map((id) => QUESTIONS.find((q) => q.id === id))
         .filter(Boolean)
@@ -340,6 +180,7 @@ export function mountAssignmentFlows(
     }
 
     const firstQ = initialQuestions[0];
+    const defaultClass = root.querySelector("#asg-class")?.value;
 
     const wState = {
       step: 1,
@@ -362,7 +203,13 @@ export function mountAssignmentFlows(
           ? Boolean(editAsg.showAnswers)
           : true,
       resultPolicy: editAsg?.resultPolicy || "immediate",
-      classIds: editAsg?.classIds ? [...editAsg.classIds] : [],
+      targetType: editAsg?.targetType || "class",
+      classIds: editAsg?.classIds
+        ? [...editAsg.classIds]
+        : defaultClass
+          ? [defaultClass]
+          : [],
+      studentIds: editAsg?.studentIds ? [...editAsg.studentIds] : [],
       shuffle: Boolean(editAsg?.shuffle),
       password: editAsg?.password || "",
     };
@@ -400,8 +247,11 @@ export function mountAssignmentFlows(
             `Số lượng câu hiển thị (${wState.questionCount}) không được lớn hơn tổng số câu đã chọn (${wState.questions.length}).`,
           );
         }
-        if (!wState.classIds.length) {
+        if (wState.targetType === "class" && !wState.classIds.length) {
           errs.push("Chưa chọn Lớp nhận bài.");
+        }
+        if (wState.targetType === "student" && !wState.studentIds.length) {
+          errs.push("Chưa chọn Học sinh nhận bài.");
         }
       }
       return errs;
@@ -422,131 +272,130 @@ export function mountAssignmentFlows(
 
       if (wState.step === 1) {
         paneHtml = `
-          <div class="asg-info-box" style="margin-bottom:0;">
-            <h4 class="asg-info-box-title">Thông tin cơ bản của đề</h4>
-            <div class="asg-grid-2">
-              <label class="asg-col-full">Tên bài *
-                <input class="input" id="w-title" value="${esc(wState.title)}" placeholder="VD: Kiểm tra 15 phút Chương 1">
-              </label>
-              <label>Loại bài *
-                <select class="select" id="w-kind">
-                  <option value="Bài tập" ${wState.kind === "Bài tập" ? "selected" : ""}>Bài tập</option>
-                  <option value="Bài kiểm tra" ${wState.kind === "Bài kiểm tra" ? "selected" : ""}>Bài kiểm tra</option>
-                </select>
-              </label>
-              <label>Môn học *
-                <select class="select" id="w-subject">
-                  ${SUBJECTS.map((s) => `<option value="${s.id}" ${s.id === wState.subject ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
-                </select>
-              </label>
-              <label>Khối lớp *
-                <select class="select" id="w-grade">
-                  ${[1, 2, 3, 4, 5].map((g) => `<option value="${g}" ${String(g) === wState.grade ? "selected" : ""}>Lớp ${g}</option>`).join("")}
-                </select>
-              </label>
-              <label>Chủ đề
-                <input class="input" id="w-topic" value="${esc(wState.topic)}" placeholder="Nhập chủ đề trọng tâm...">
-              </label>
-              <label class="asg-col-full">Mô tả / Hướng dẫn làm bài
-                <textarea class="input" id="w-desc" rows="3" placeholder="Nhập yêu cầu hoặc hướng dẫn cho học sinh...">${esc(wState.description)}</textarea>
-              </label>
-            </div>
+          <div class="asg-grid-2">
+            <label style="grid-column:1/-1;">Tên bài *
+              <input class="input" id="w-title" value="${esc(wState.title)}" placeholder="VD: Kiểm tra 15 phút Chương 1">
+            </label>
+            <label>Loại bài *
+              <select class="select" id="w-kind">
+                <option value="Bài tập" ${wState.kind === "Bài tập" ? "selected" : ""}>Bài tập</option>
+                <option value="Bài kiểm tra" ${wState.kind === "Bài kiểm tra" ? "selected" : ""}>Bài kiểm tra</option>
+              </select>
+            </label>
+            <label>Môn học *
+              <select class="select" id="w-subject">
+                ${SUBJECTS.map((s) => `<option value="${s.id}" ${s.id === wState.subject ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
+              </select>
+            </label>
+            <label>Khối lớp *
+              <select class="select" id="w-grade">
+                ${[1, 2, 3, 4, 5].map((g) => `<option value="${g}" ${String(g) === wState.grade ? "selected" : ""}>Lớp ${g}</option>`).join("")}
+              </select>
+            </label>
+            <label>Chủ đề
+              <input class="input" id="w-topic" value="${esc(wState.topic)}" placeholder="Nhập chủ đề trọng tâm...">
+            </label>
+            <label style="grid-column:1/-1;">Mô tả / Hướng dẫn làm bài
+              <textarea class="input" id="w-desc" rows="3" placeholder="Nhập yêu cầu hoặc hướng dẫn cho học sinh...">${esc(wState.description)}</textarea>
+            </label>
           </div>`;
       }
 
       if (wState.step === 2) {
         paneHtml = `
           ${isLocked ? `<div class="asg-warn-box">🔒 Bài này đã có <b>${stStats.submitted} học sinh</b> nộp bài nên chức năng thêm, sửa, xóa và đổi thứ tự câu hỏi đã bị khóa.</div>` : ""}
-          <div class="asg-info-box" style="margin-bottom:0;">
-            <div class="asg-info-box-title">
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-sm" id="w-btn-qb" type="button" ${isLocked ? "disabled" : ""}>+ Thêm từ Ngân hàng</button>
-                <button class="btn btn-sm" id="w-btn-ref" type="button" ${isLocked ? "disabled" : ""}>+ Tài liệu tham khảo</button>
-                <button class="btn btn-sm" id="w-btn-manual" type="button" ${isLocked ? "disabled" : ""}>+ Nhập thủ công</button>
-              </div>
-              <div style="display:flex;align-items:center;gap:10px;font-weight:500;">
-                <span>Tổng số câu: <b>${wState.questions.length}</b></span>
-                <button class="btn btn-sm" id="w-btn-preview-all" type="button">Xem trước toàn đề</button>
-              </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" id="w-btn-qb" type="button" ${isLocked ? "disabled" : ""}>+ Thêm từ Ngân hàng</button>
+              <button class="btn" id="w-btn-ref" type="button" ${isLocked ? "disabled" : ""}>+ Tài liệu tham khảo</button>
+              <button class="btn" id="w-btn-manual" type="button" ${isLocked ? "disabled" : ""}>+ Nhập thủ công</button>
             </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span>Tổng số câu: <b>${wState.questions.length}</b></span>
+              <button class="btn" id="w-btn-preview-all" type="button">Xem trước toàn đề</button>
+            </div>
+          </div>
 
-            <div id="w-q-list">
-              ${
-                wState.questions
-                  .map(
-                    (q, idx) => `
-                <div class="asg-q-item" draggable="${!isLocked}" data-q-idx="${idx}">
-                  <div style="flex:1;">
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-                      <span class="asg-q-badge">Câu ${idx + 1}</span>
-                      <span class="muted" style="font-size:12px;">${esc(q.type || "Trắc nghiệm")} · ${esc(q.level || "Nhận biết")} ${q.topic ? `· ${esc(q.topic)}` : ""}</span>
-                    </div>
-                    <div style="font-weight:600;color:#0f172a;">${esc(q.q)}</div>
-                    ${q.options ? `<div style="font-size:12.5px;color:#475569;margin-top:6px;">${q.options.map((o, oi) => `<span style="margin-right:12px;${oi === q.correct ? "color:#059669;font-weight:700;" : ""}">${String.fromCharCode(65 + oi)}. ${esc(o)}</span>`).join("")}</div>` : ""}
+          <div id="w-q-list">
+            ${
+              wState.questions
+                .map(
+                  (q, idx) => `
+              <div class="asg-q-item" draggable="${!isLocked}" data-q-idx="${idx}">
+                <div style="flex:1;">
+                  <div style="font-size:12px;color:#64748b;margin-bottom:2px;">
+                    <b>Câu ${idx + 1}</b> · ${esc(q.type || "Trắc nghiệm")} · ${esc(q.level || "Nhận biết")} ${q.topic ? `· ${esc(q.topic)}` : ""}
                   </div>
-                  <div class="asg-q-tools">
-                    <button class="btn btn-sm" data-q-up="${idx}" type="button" ${isLocked || idx === 0 ? "disabled" : ""} title="Chuyển lên">↑</button>
-                    <button class="btn btn-sm" data-q-down="${idx}" type="button" ${isLocked || idx === wState.questions.length - 1 ? "disabled" : ""} title="Chuyển xuống">↓</button>
-                    <button class="btn btn-sm" data-q-edit="${idx}" type="button" ${isLocked ? "disabled" : ""}>Sửa</button>
-                    <button class="btn btn-sm" data-q-del="${idx}" type="button" ${isLocked ? "disabled" : ""} style="color:#dc2626;">Xóa</button>
-                  </div>
+                  <div style="font-weight:600;">${esc(q.q)}</div>
+                  ${q.options ? `<div style="font-size:12px;color:#475569;margin-top:4px;">${q.options.map((o, oi) => `<span style="margin-right:10px;${oi === q.correct ? "color:#059669;font-weight:700;" : ""}">${String.fromCharCode(65 + oi)}. ${esc(o)}</span>`).join("")}</div>` : ""}
                 </div>
-              `,
-                  )
-                  .join("") ||
-                `<p class="muted" style="text-align:center;padding:24px;border:1px dashed var(--border,#cbd5e1);border-radius:10px;background:#fff;">Chưa có câu hỏi nào trong đề. Hãy thêm từ Ngân hàng câu hỏi, Tài liệu tham khảo hoặc Nhập thủ công.</p>`
-              }
-            </div>
+                <div class="asg-q-tools">
+                  <button class="btn btn-sm" data-q-up="${idx}" type="button" ${isLocked || idx === 0 ? "disabled" : ""} title="Chuyển lên">↑</button>
+                  <button class="btn btn-sm" data-q-down="${idx}" type="button" ${isLocked || idx === wState.questions.length - 1 ? "disabled" : ""} title="Chuyển xuống">↓</button>
+                  <button class="btn btn-sm" data-q-edit="${idx}" type="button" ${isLocked ? "disabled" : ""}>Sửa</button>
+                  <button class="btn btn-sm" data-q-del="${idx}" type="button" ${isLocked ? "disabled" : ""} style="color:#dc2626;">Xóa</button>
+                </div>
+              </div>
+            `,
+                )
+                .join("") ||
+              `<p class="muted" style="text-align:center;padding:24px;border:1px dashed var(--border,#cbd5e1);border-radius:10px;">Chưa có câu hỏi nào trong đề. Hãy thêm từ Ngân hàng câu hỏi, Tài liệu tham khảo hoặc Nhập thủ công.</p>`
+            }
           </div>`;
       }
 
       if (wState.step === 3) {
         const clsList = activeClasses();
+        const stuList = getAllKnownStudents();
         paneHtml = `
-          <div class="asg-info-box" style="margin-bottom:0;">
-            <h4 class="asg-info-box-title">Thiết lập thời gian &amp; lớp áp dụng</h4>
-            <div class="asg-grid-2">
-              <label>Số lượng câu hỏi hiển thị (tổng đang có: ${wState.questions.length})
-                <input class="input" id="w-qcount" type="number" min="1" max="${Math.max(1, wState.questions.length)}" value="${esc(wState.questionCount)}" placeholder="Mặc định lấy tất cả (${wState.questions.length} câu)">
-              </label>
-              <label>Thời gian làm bài (phút) *
-                <input class="input" id="w-duration" type="number" min="1" value="${esc(wState.duration)}">
-              </label>
-              <label>Thời gian bắt đầu *
-                <input class="input" id="w-start" type="datetime-local" value="${esc(wState.start)}">
-              </label>
-              <label>Hạn nộp bài *
-                <input class="input" id="w-due" type="datetime-local" value="${esc(wState.due)}">
-              </label>
-              <label>Cho phép làm lại
-                <select class="select" id="w-retry">
-                  <option value="no" ${!wState.allowRetry ? "selected" : ""}>Không cho làm lại (1 lần)</option>
-                  <option value="yes" ${wState.allowRetry ? "selected" : ""}>Cho phép làm lại</option>
-                </select>
-              </label>
-              <label>Số lần làm lại tối đa
-                <input class="input" id="w-max-attempts" type="number" min="2" value="${esc(wState.maxAttempts)}" ${wState.allowRetry ? "" : "disabled"}>
-              </label>
-              <label>Quyền xem kết quả
-                <select class="select" id="w-result-policy">
-                  <option value="immediate" ${wState.resultPolicy === "immediate" ? "selected" : ""}>Xem ngay sau khi nộp</option>
-                  <option value="after_due" ${wState.resultPolicy === "after_due" ? "selected" : ""}>Xem sau hạn nộp</option>
-                  <option value="none" ${wState.resultPolicy === "none" ? "selected" : ""}>Không cho xem kết quả</option>
-                </select>
-              </label>
-              <div style="display:flex;flex-direction:column;justify-content:center;gap:8px;padding-top:14px;">
-                <label class="check"><input type="checkbox" id="w-show-ans" ${wState.showAnswers ? "checked" : ""}> Cho phép xem đáp án và lời giải</label>
-                <label class="check"><input type="checkbox" id="w-shuffle" ${wState.shuffle ? "checked" : ""}> Trộn thứ tự câu hỏi &amp; đáp án</label>
+          <div class="asg-grid-2">
+            <label>Số lượng câu hỏi hiển thị (tổng đang có: ${wState.questions.length})
+              <input class="input" id="w-qcount" type="number" min="1" max="${Math.max(1, wState.questions.length)}" value="${esc(wState.questionCount)}" placeholder="Mặc định lấy tất cả (${wState.questions.length} câu)">
+            </label>
+            <label>Thời gian làm bài (phút) *
+              <input class="input" id="w-duration" type="number" min="1" value="${esc(wState.duration)}">
+            </label>
+            <label>Thời gian bắt đầu *
+              <input class="input" id="w-start" type="datetime-local" value="${esc(wState.start)}">
+            </label>
+            <label>Hạn nộp bài *
+              <input class="input" id="w-due" type="datetime-local" value="${esc(wState.due)}">
+            </label>
+            <label>Cho phép làm lại
+              <select class="select" id="w-retry">
+                <option value="no" ${!wState.allowRetry ? "selected" : ""}>Không cho làm lại (1 lần)</option>
+                <option value="yes" ${wState.allowRetry ? "selected" : ""}>Cho phép làm lại</option>
+              </select>
+            </label>
+            <label>Số lần làm lại tối đa
+              <input class="input" id="w-max-attempts" type="number" min="2" value="${esc(wState.maxAttempts)}" ${wState.allowRetry ? "" : "disabled"}>
+            </label>
+            <label>Quyền xem kết quả
+              <select class="select" id="w-result-policy">
+                <option value="immediate" ${wState.resultPolicy === "immediate" ? "selected" : ""}>Xem ngay sau khi nộp</option>
+                <option value="after_due" ${wState.resultPolicy === "after_due" ? "selected" : ""}>Xem sau hạn nộp</option>
+                <option value="none" ${wState.resultPolicy === "none" ? "selected" : ""}>Không cho xem kết quả</option>
+              </select>
+            </label>
+            <div style="display:flex;flex-direction:column;justify-content:center;gap:8px;padding-top:14px;">
+              <label class="check"><input type="checkbox" id="w-show-ans" ${wState.showAnswers ? "checked" : ""}> Cho phép xem đáp án và lời giải</label>
+              <label class="check"><input type="checkbox" id="w-shuffle" ${wState.shuffle ? "checked" : ""}> Trộn thứ tự câu hỏi &amp; đáp án (P3)</label>
+            </div>
+            <label style="grid-column:1/-1;">Mật khẩu truy cập bài (tùy chọn - P3)
+              <input class="input" id="w-password" value="${esc(wState.password)}" placeholder="Để trống nếu không yêu cầu mật khẩu">
+            </label>
+
+            <div style="grid-column:1/-1;border-top:1px solid var(--border,#e2e8f0);padding-top:10px;">
+              <div style="font-weight:600;margin-bottom:6px;">Đối tượng giao bài *</div>
+              <div style="display:flex;gap:16px;margin-bottom:8px;">
+                <label><input type="radio" name="w-target-type" value="class" ${wState.targetType === "class" ? "checked" : ""}> Giao theo lớp</label>
+                <label><input type="radio" name="w-target-type" value="student" ${wState.targetType === "student" ? "checked" : ""}> Chọn học sinh cụ thể</label>
               </div>
-              <label class="asg-col-full">Mật khẩu truy cập bài (tùy chọn)
-                <input class="input" id="w-password" value="${esc(wState.password)}" placeholder="Để trống nếu không yêu cầu mật khẩu">
-              </label>
-              <div class="asg-col-full" style="border-top:1px solid var(--border,#e2e8f0);padding-top:12px;">
-                <div style="font-weight:600;font-size:13px;color:#334155;margin-bottom:8px;">Chọn lớp giao bài *</div>
-                <div style="display:flex;gap:14px;flex-wrap:wrap;">
-                  ${clsList.map((c) => `<label class="check"><input type="checkbox" name="w-classes" value="${esc(c.id)}" ${wState.classIds.includes(c.id) ? "checked" : ""}> ${esc(c.name)}</label>`).join("")}
-                </div>
-              </div>
+              ${
+                wState.targetType === "class"
+                  ? `<div style="display:flex;gap:12px;flex-wrap:wrap;">${clsList.map((c) => `<label class="check"><input type="checkbox" name="w-classes" value="${esc(c.id)}" ${wState.classIds.includes(c.id) ? "checked" : ""}> ${esc(c.name)}</label>`).join("")}</div>`
+                  : `<div class="asg-picker-list" style="max-height:150px;">${stuList.map((s) => `<label class="check"><input type="checkbox" name="w-students" value="${esc(s.id)}" ${wState.studentIds.includes(s.id) ? "checked" : ""}> ${esc(s.name)} (${esc(s.classId)})</label>`).join("") || `<span class="muted">Chưa có danh sách học sinh.</span>`}</div>`
+              }
             </div>
           </div>`;
       }
@@ -557,7 +406,10 @@ export function mountAssignmentFlows(
           after_due: "Xem sau hạn nộp",
           none: "Không cho xem",
         };
-        const targetLabel = `Lớp: ${wState.classIds.map((id) => CLASSES.find((c) => c.id === id)?.name || id).join(", ") || "Chưa chọn"}`;
+        const targetLabel =
+          wState.targetType === "class"
+            ? `Lớp: ${wState.classIds.map((id) => CLASSES.find((c) => c.id === id)?.name || id).join(", ") || "Chưa chọn"}`
+            : `Học sinh cụ thể (${wState.studentIds.length} học sinh)`;
 
         paneHtml = `
           <div class="asg-summary-card">
@@ -569,7 +421,9 @@ export function mountAssignmentFlows(
             <div><b>Thời gian mở &amp; Hạn nộp:</b> Từ ${esc(wState.start.replace("T", " "))} đến ${esc(wState.due.replace("T", " "))}</div>
             <div><b>Làm lại:</b> ${wState.allowRetry ? `Cho phép (tối đa ${wState.maxAttempts} lần)` : "Không cho làm lại"}</div>
             <div><b>Xem đáp án &amp; kết quả:</b> ${wState.showAnswers ? "Cho xem đáp án/lời giải" : "Ẩn đáp án"} · ${policyMap[wState.resultPolicy]}</div>
-            <div><b>Lớp nhận bài:</b> ${esc(targetLabel)}</div>
+            <div><b>Đối tượng nhận bài:</b> ${esc(targetLabel)}</div>
+            ${wState.shuffle ? `<div><b>Tùy chọn nâng cao:</b> Có trộn thứ tự câu hỏi</div>` : ""}
+            ${wState.password ? `<div><b>Mật khẩu truy cập:</b> ${esc(wState.password)}</div>` : ""}
           </div>`;
       }
 
@@ -719,10 +573,11 @@ export function mountAssignmentFlows(
               wState.questions.push({
                 id: `q_ref_${Date.now()}`,
                 q: `[Theo ${ref.title}] ${ref.excerpt}`,
-                type: "Điền đáp án",
+                type: "Tự luận",
                 level: "Thông hiểu",
                 topic: wState.topic || ref.title,
-                answer: "Đáp án theo tài liệu tham khảo",
+                answer:
+                  "Học sinh trình bày đầy đủ các ý chính theo tài liệu tham khảo.",
               });
               subDlg.close();
               renderWizard();
@@ -743,14 +598,11 @@ export function mountAssignmentFlows(
               <label>Dạng câu
                 <select class="select" id="mq-type">
                   <option value="Trắc nghiệm">Trắc nghiệm</option>
-                  <option value="Điền đáp án">Điền đáp án</option>
+                  <option value="Tự luận">Tự luận</option>
                 </select>
               </label>
               <div id="mq-opts">
                 ${[0, 1, 2, 3].map((i) => `<div style="display:flex;gap:6px;margin-bottom:6px;"><input type="radio" name="mq-cor" value="${i}" ${i === 0 ? "checked" : ""}><input class="input grow" data-mq-opt="${i}" placeholder="Phương án ${String.fromCharCode(65 + i)}"></div>`).join("")}
-              </div>
-              <div id="mq-fill" hidden>
-                <label>Đáp án đúng *<input class="input" id="mq-fill-ans" placeholder="Nhập đáp án..."></label>
               </div>
             </div>
             <div class="dialog-foot">
@@ -758,9 +610,8 @@ export function mountAssignmentFlows(
               <button class="btn" data-sub-close type="button">Hủy</button>
             </div>`;
           subDlg.querySelector("#mq-type").addEventListener("change", (e) => {
-            const isMcq = e.target.value === "Trắc nghiệm";
-            subDlg.querySelector("#mq-opts").hidden = !isMcq;
-            subDlg.querySelector("#mq-fill").hidden = isMcq;
+            subDlg.querySelector("#mq-opts").hidden =
+              e.target.value !== "Trắc nghiệm";
           });
           subDlg.querySelector("#mq-save").addEventListener("click", () => {
             const text = subDlg.querySelector("#mq-text").value.trim();
@@ -772,7 +623,6 @@ export function mountAssignmentFlows(
             const cor = +(
               subDlg.querySelector("input[name='mq-cor']:checked")?.value || 0
             );
-            const fillAns = subDlg.querySelector("#mq-fill-ans").value.trim();
             wState.questions.push({
               id: `q_man_${Date.now()}`,
               q: text,
@@ -781,7 +631,8 @@ export function mountAssignmentFlows(
               topic: wState.topic || "Tổng hợp",
               options: tp === "Trắc nghiệm" ? opts : undefined,
               correct: tp === "Trắc nghiệm" ? cor : undefined,
-              answer: tp === "Điền đáp án" ? fillAns : undefined,
+              answer:
+                tp === "Tự luận" ? "Giáo viên chấm trực tiếp." : undefined,
             });
             subDlg.close();
             renderWizard();
@@ -914,10 +765,23 @@ export function mountAssignmentFlows(
           wState.password = e.target.value;
         });
 
+        dlg.querySelectorAll("input[name='w-target-type']").forEach((r) => {
+          r.addEventListener("change", (e) => {
+            wState.targetType = e.target.value;
+            renderWizard();
+          });
+        });
         dlg.querySelectorAll("input[name='w-classes']").forEach((c) => {
           c.addEventListener("change", () => {
             wState.classIds = [
               ...dlg.querySelectorAll("input[name='w-classes']:checked"),
+            ].map((i) => i.value);
+          });
+        });
+        dlg.querySelectorAll("input[name='w-students']").forEach((s) => {
+          s.addEventListener("change", () => {
+            wState.studentIds = [
+              ...dlg.querySelectorAll("input[name='w-students']:checked"),
             ].map((i) => i.value);
           });
         });
@@ -943,6 +807,20 @@ export function mountAssignmentFlows(
         ];
         if (allErrs.length) return renderWizard(allErrs);
 
+        const resolvedClassIds =
+          wState.targetType === "class"
+            ? wState.classIds
+            : [
+                ...new Set(
+                  wState.studentIds
+                    .map(
+                      (sid) =>
+                        JOINED.find((j) => j.studentId === sid)?.s.classId,
+                    )
+                    .filter(Boolean),
+                ),
+              ];
+
         const instructionsText =
           wState.description.trim() ||
           wState.questions.map((q, i) => `Câu ${i + 1}: ${q.q}`).join("\n");
@@ -952,8 +830,8 @@ export function mountAssignmentFlows(
           targetAsg = createAssignment({
             title: wState.title.trim(),
             instructions: instructionsText,
-            classIds: wState.classIds.length
-              ? wState.classIds
+            classIds: resolvedClassIds.length
+              ? resolvedClassIds
               : CLASSES[0]?.id
                 ? [CLASSES[0].id]
                 : ["10A1"],
@@ -984,8 +862,9 @@ export function mountAssignmentFlows(
             maxAttempts: Number(wState.maxAttempts),
             showAnswers: wState.showAnswers,
             resultPolicy: wState.resultPolicy,
-            targetType: "class",
-            classIds: wState.classIds,
+            targetType: wState.targetType,
+            classIds: resolvedClassIds,
+            studentIds: wState.studentIds,
             shuffle: wState.shuffle,
             password: wState.password.trim(),
             draft: asDraft,
@@ -998,7 +877,7 @@ export function mountAssignmentFlows(
           toast(
             asDraft
               ? "Đã lưu bản nháp bài thành công."
-              : "Đã lưu và giao bài thành công.",
+              : `Đã lưu và giao bài (${getAssignmentPhase(targetAsg)}).`,
           );
         }
       };
@@ -1015,83 +894,133 @@ export function mountAssignmentFlows(
   }
 
   // =========================================================================
-  // GIAO BÀI: LIỆT KÊ CÁC BÀI ĐÃ TICK CHỌN, BỎ CHỌN HỌC SINH (CHỈ CHỌN LỚP)
+  // DB05: GIAO BÀI (CHO BÀI NHÁP HOẶC CHỌN BÀI CÓ SẴN — LỚP HOẶC HỌC SINH)
   // =========================================================================
-  function openAssignModal(selectedIds = []) {
-    const selectedAssignments = selectedIds
-      .map((id) => ASSIGNMENT_BY_ID[id])
-      .filter((a) => a && !a.deleted);
-    if (!selectedAssignments.length) {
-      return toast(
-        "Vui lòng tick chọn ít nhất 1 bài ở bảng trước khi xác nhận giao.",
-      );
-    }
+  function openAssignModal(preselectedId = null) {
+    const candidates = ASSIGNMENTS.filter((a) => !a.deleted && !a.archived);
+    if (!candidates.length) return toast("Hiện chưa có bài nào để giao.");
 
-    const selectedClasses = new Set();
-    let startVal = toLocalDT(selectedAssignments[0]?.start, "07:00");
-    let dueVal = toLocalDT(selectedAssignments[0]?.due, "23:59");
+    let selectedId =
+      preselectedId || candidates.find((a) => a.draft)?.id || candidates[0].id;
+    let targetMode = "class";
+    let selectedClasses = new Set();
+    let selectedStudents = new Set();
+    let dueVal = toLocalDT(ASSIGNMENT_BY_ID[selectedId]?.due, "23:59");
+    let startVal = toLocalDT(ASSIGNMENT_BY_ID[selectedId]?.start, "07:00");
 
     const renderAssignBody = (errMsg = "") => {
-      const recipientSummary = selectedClasses.size
-        ? `Lớp: ${[...selectedClasses].map((cid) => CLASSES.find((c) => c.id === cid)?.name || cid).join(", ")}`
-        : "Chưa chọn lớp";
+      const target = ASSIGNMENT_BY_ID[selectedId];
+      const alreadyClasses = new Set(
+        target && !target.draft ? target.classIds || [] : [],
+      );
+      const alreadyStudents = new Set(
+        target && !target.draft ? target.studentIds || [] : [],
+      );
+      const qCount =
+        target?.questions?.length || target?.questionIds?.length || 0;
+      const hasContent = qCount > 0 || Boolean(target?.instructions?.trim());
+      const stuList = getAllKnownStudents();
+
+      const recipientSummary =
+        targetMode === "class"
+          ? selectedClasses.size
+            ? `Lớp: ${[...selectedClasses].join(", ")}`
+            : "Chưa chọn lớp"
+          : selectedStudents.size
+            ? `${selectedStudents.size} học sinh cụ thể`
+            : "Chưa chọn học sinh";
 
       shell(
-        "Giao bài cho lớp",
+        "Giao bài cho lớp / học sinh",
         `
         ${errMsg ? `<div class="asg-err-box">${esc(errMsg)}</div>` : ""}
-        <div class="asg-info-box">
-          <h4 class="asg-info-box-title">Danh sách bài đã chọn (${selectedAssignments.length} bài)</h4>
-          <div class="asg-selected-list">
-            ${selectedAssignments
-              .map((a, idx) => {
-                const qCount =
-                  a.questions?.length || a.questionIds?.length || 0;
-                return `<div class="asg-selected-chip">
-                  <span><b>${idx + 1}. ${esc(a.title)}</b> · ${esc(subjectName(a.subject))} (${esc(a.kind)})</span>
-                  <span class="badge badge-neutral">${qCount} câu</span>
-                </div>`;
-              })
-              .join("")}
+        <div style="display:grid;gap:12px;">
+          <label>Chọn bài có sẵn / bản nháp để giao *
+            <select class="select" id="ag-select">
+              ${candidates.map((a) => `<option value="${esc(a.id)}" ${a.id === selectedId ? "selected" : ""}>${esc(a.title)} [${esc(getAssignmentPhase(a))}]</option>`).join("")}
+            </select>
+          </label>
+          <div class="muted" style="font-size:13px;">
+            Môn: <b>${esc(subjectName(target.subject))}</b> · Số câu hỏi: <b>${qCount}</b> · Đã giao trước đó: <b>${alreadyClasses.size ? [...alreadyClasses].join(", ") : "Chưa giao"}</b>
           </div>
-        </div>
-
-        <div class="asg-info-box">
-          <h4 class="asg-info-box-title">Chọn lớp &amp; thời gian giao bài</h4>
-          <div style="margin-bottom:14px;">
-            <div style="font-weight:600;font-size:13px;color:#334155;margin-bottom:8px;">Chọn lớp áp dụng *</div>
-            <div style="display:flex;gap:14px;flex-wrap:wrap;">
-              ${activeClasses()
-                .map(
-                  (c) => `<label class="check">
-                  <input type="checkbox" name="ag-cls" value="${esc(c.id)}" ${selectedClasses.has(c.id) ? "checked" : ""}>
-                  ${esc(c.name)}
-                </label>`,
-                )
-                .join("")}
+          <div>
+            <div style="display:flex;gap:16px;margin-bottom:8px;">
+              <label><input type="radio" name="ag-mode" value="class" ${targetMode === "class" ? "checked" : ""}> Chọn theo lớp</label>
+              <label><input type="radio" name="ag-mode" value="student" ${targetMode === "student" ? "checked" : ""}> Chọn học sinh cụ thể</label>
             </div>
+            ${
+              targetMode === "class"
+                ? `<div style="display:flex;gap:12px;flex-wrap:wrap;">
+                  ${activeClasses()
+                    .map((c) => {
+                      const dup = alreadyClasses.has(c.id);
+                      return `<label class="check" style="${dup ? "opacity:0.55;" : ""}">
+                      <input type="checkbox" name="ag-cls" value="${esc(c.id)}" ${selectedClasses.has(c.id) ? "checked" : ""} ${dup ? "disabled" : ""}>
+                      ${esc(c.name)} ${dup ? "(Đã giao)" : ""}
+                    </label>`;
+                    })
+                    .join("")}
+                </div>`
+                : `<div class="asg-picker-list" style="max-height:150px;">
+                  ${
+                    stuList
+                      .map((s) => {
+                        const dup =
+                          alreadyStudents.has(s.id) ||
+                          alreadyClasses.has(s.classId);
+                        return `<label class="check" style="${dup ? "opacity:0.55;" : ""}">
+                      <input type="checkbox" name="ag-stu" value="${esc(s.id)}" ${selectedStudents.has(s.id) ? "checked" : ""} ${dup ? "disabled" : ""}>
+                      ${esc(s.name)} (${esc(s.classId)}) ${dup ? "(Đã giao)" : ""}
+                    </label>`;
+                      })
+                      .join("") ||
+                    `<span class="muted">Chưa có danh sách học sinh.</span>`
+                  }
+                </div>`
+            }
           </div>
           <div class="asg-grid-2">
             <label>Thời gian bắt đầu *<input class="input" type="datetime-local" id="ag-start" value="${esc(startVal)}"></label>
             <label>Hạn nộp bài *<input class="input" type="datetime-local" id="ag-due" value="${esc(dueVal)}"></label>
           </div>
-        </div>
-
-        <div class="asg-summary-card">
-          <b>Xác nhận giao bài:</b>
-          <div>• Số lượng bài giao: <b>${selectedAssignments.length} bài</b></div>
-          <div>• Lớp nhận bài: <b>${esc(recipientSummary)}</b></div>
-          <div>• Hạn nộp: <b>${esc(dueVal.replace("T", " "))}</b></div>
+          <div class="asg-summary-card">
+            <b>Xác nhận giao bài:</b>
+            <div>• Bài giao: <b>${esc(target.title)}</b> (${hasContent ? "Đủ điều kiện nội dung" : "Thiếu câu hỏi/nội dung"})</div>
+            <div>• Người nhận mới: <b>${esc(recipientSummary)}</b></div>
+            <div>• Hạn nộp: <b>${esc(dueVal.replace("T", " "))}</b></div>
+          </div>
         </div>
       `,
-        `<button class="btn btn-primary" id="ag-confirm" type="button">Xác nhận giao bài</button><button class="btn" data-close type="button">Đóng</button>`,
+        `<button class="btn btn-primary" id="ag-confirm" type="button">Xác nhận giao bài</button>`,
       );
 
+      dlg.querySelector("#ag-select").addEventListener("change", (e) => {
+        selectedId = e.target.value;
+        selectedClasses.clear();
+        selectedStudents.clear();
+        dueVal = toLocalDT(ASSIGNMENT_BY_ID[selectedId]?.due, "23:59");
+        startVal = toLocalDT(ASSIGNMENT_BY_ID[selectedId]?.start, "07:00");
+        renderAssignBody();
+      });
+      dlg.querySelectorAll("input[name='ag-mode']").forEach((r) => {
+        r.addEventListener("change", (e) => {
+          targetMode = e.target.value;
+          renderAssignBody();
+        });
+      });
       dlg.querySelectorAll("input[name='ag-cls']").forEach((chk) => {
         chk.addEventListener("change", () => {
           chk.checked
             ? selectedClasses.add(chk.value)
             : selectedClasses.delete(chk.value);
+          renderAssignBody();
+        });
+      });
+      dlg.querySelectorAll("input[name='ag-stu']").forEach((chk) => {
+        chk.addEventListener("change", () => {
+          chk.checked
+            ? selectedStudents.add(chk.value)
+            : selectedStudents.delete(chk.value);
           renderAssignBody();
         });
       });
@@ -1105,36 +1034,58 @@ export function mountAssignmentFlows(
       });
 
       dlg.querySelector("#ag-confirm").addEventListener("click", () => {
-        if (!selectedClasses.size)
-          return renderAssignBody("Vui lòng chọn ít nhất một lớp để giao bài.");
+        if (!hasContent)
+          return renderAssignBody(
+            "Điều kiện không đạt: Bài chưa có câu hỏi hoặc nội dung đề bài.",
+          );
+        if (targetMode === "class" && !selectedClasses.size)
+          return renderAssignBody(
+            "Vui lòng chọn ít nhất một lớp chưa được giao.",
+          );
+        if (targetMode === "student" && !selectedStudents.size)
+          return renderAssignBody(
+            "Vui lòng chọn ít nhất một học sinh chưa được giao.",
+          );
         if (!dueVal || dueVal <= startVal)
           return renderAssignBody(
-            "Hạn nộp không hợp lệ (phải diễn ra sau thời gian bắt đầu).",
+            "Hạn nộp không hợp lệ (phải sau thời gian bắt đầu).",
           );
 
-        const newClasses = [...selectedClasses];
-        selectedAssignments.forEach((target) => {
-          const mergedClasses = target.draft
-            ? newClasses
-            : [...new Set([...(target.classIds || []), ...newClasses])];
+        const newClasses =
+          targetMode === "class"
+            ? [...selectedClasses]
+            : [
+                ...new Set(
+                  [...selectedStudents]
+                    .map(
+                      (sid) =>
+                        JOINED.find((j) => j.studentId === sid)?.s.classId,
+                    )
+                    .filter(Boolean),
+                ),
+              ];
 
-          Object.assign(target, {
-            classIds: mergedClasses,
-            targetType: "class",
-            start: startVal,
-            due: dueVal,
-            draft: false,
-            archived: false,
-          });
-          persistAssignmentExt(target);
+        const mergedClasses = target.draft
+          ? newClasses
+          : [...new Set([...(target.classIds || []), ...newClasses])];
+
+        const mergedStudents = target.draft
+          ? [...selectedStudents]
+          : [...new Set([...(target.studentIds || []), ...selectedStudents])];
+
+        Object.assign(target, {
+          classIds: mergedClasses,
+          studentIds: mergedStudents,
+          start: startVal,
+          due: dueVal,
+          draft: false,
+          archived: false,
         });
-
-        if (selectionApi?.clearSelectedIds) selectionApi.clearSelectedIds();
+        persistAssignmentExt(target);
         refresh();
+        const newPhase = getAssignmentPhase(target);
         dlg.close();
-        toast(
-          `Đã giao thành công ${selectedAssignments.length} bài cho ${newClasses.length} lớp!`,
-        );
+        toast(`Đã giao bài thành công! Trạng thái cập nhật: ${newPhase}.`);
       });
     };
 
@@ -1142,402 +1093,149 @@ export function mountAssignmentFlows(
   }
 
   // =========================================================================
-  // CHI TIẾT ĐỀ: HIỂN THỊ TẤT CẢ CÂU HỎI, CHỈNH SỬA TRỰC TIẾP,
-  // NHÂN BẢN / XUẤT FILE PDF / XÓA Ở CUỐI FORM CHI TIẾT
+  // DB01: XEM CHI TIẾT BÀI GIAO & DANH SÁCH HỌC SINH ĐÃ NỘP / CHƯA NỘP / QUÁ HẠN
   // =========================================================================
   function detail(id) {
-    const asg = ASSIGNMENT_BY_ID[id];
-    if (!asg) return;
+    current = ASSIGNMENT_BY_ID[id];
+    if (!current) return;
 
-    const editState = {
-      title: asg.title || "",
-      subject: asg.subject || SUBJECTS[0]?.id || "math",
-      kind: asg.kind || "Bài kiểm tra",
-      grade: String(asg.grade || "1"),
-      topic: asg.topic || "",
-      duration: asg.duration || 45,
-      start: toLocalDT(asg.start, "07:00"),
-      due: toLocalDT(asg.due, "23:59"),
-      description: asg.description || asg.instructions || "",
-      questions: resolveQuestionsList(asg),
-    };
+    const isPastDue = current.due && new Date(current.due) < new Date(DEMO_NOW);
+    let rawRows = JOINED.filter((r) => r.assignmentId === id);
 
-    const syncDetailDomToState = () => {
-      const tInp = dlg.querySelector("#det-title");
-      if (tInp) editState.title = tInp.value;
-      const sInp = dlg.querySelector("#det-subject");
-      if (sInp) editState.subject = sInp.value;
-      const kInp = dlg.querySelector("#det-kind");
-      if (kInp) editState.kind = kInp.value;
-      const gInp = dlg.querySelector("#det-grade");
-      if (gInp) editState.grade = gInp.value;
-      const topInp = dlg.querySelector("#det-topic");
-      if (topInp) editState.topic = topInp.value;
-      const durInp = dlg.querySelector("#det-duration");
-      if (durInp) editState.duration = Number(durInp.value) || 45;
-      const stInp = dlg.querySelector("#det-start");
-      if (stInp) editState.start = stInp.value;
-      const dueInp = dlg.querySelector("#det-due");
-      if (dueInp) editState.due = dueInp.value;
-      const descInp = dlg.querySelector("#det-desc");
-      if (descInp) editState.description = descInp.value;
+    // Nếu bài mới tạo chưa có bản ghi trong JOINED, hiển thị danh sách học sinh thuộc lớp được giao
+    if (
+      !rawRows.length &&
+      (current.classIds?.length || current.studentIds?.length)
+    ) {
+      const targetStuSet = current.studentIds?.length
+        ? new Set(current.studentIds)
+        : null;
+      const targetClsSet = new Set(current.classIds || []);
+      rawRows = getAllKnownStudents()
+        .filter((s) =>
+          targetStuSet ? targetStuSet.has(s.id) : targetClsSet.has(s.classId),
+        )
+        .map((s) => ({
+          assignmentId: id,
+          studentId: s.id,
+          s: { name: s.name, classId: s.classId },
+          submitted: false,
+          graded: false,
+          score: null,
+        }));
+    }
 
-      dlg.querySelectorAll(".asg-det-q-card").forEach((card) => {
-        const idx = +card.dataset.detQIdx;
-        const q = editState.questions[idx];
-        if (!q) return;
-        const qTxt = card.querySelector(".det-q-text");
-        if (qTxt) q.q = qTxt.value;
-
-        if (q.type === "Điền đáp án") {
-          const fillInp = card.querySelector(".det-q-fill");
-          if (fillInp) q.answer = fillInp.value;
-        } else if (q.type === "Đúng - Sai") {
-          const cor = card.querySelector(
-            `input[name="det-cor-${idx}"]:checked`,
-          );
-          if (cor) q.correct = +cor.value;
+    const rows = rawRows.map((r) => {
+      let statusKey = "submitted";
+      let statusLabel = r.graded ? "Đã chấm" : "Đã nộp";
+      let badgeCls = "";
+      if (!r.submitted) {
+        if (isPastDue) {
+          statusKey = "overdue";
+          statusLabel = "Quá hạn";
+          badgeCls = "badge-danger";
         } else {
-          card.querySelectorAll(".det-q-opt").forEach((optInp) => {
-            q.options[+optInp.dataset.optIdx] = optInp.value;
-          });
-          const cor = card.querySelector(
-            `input[name="det-cor-${idx}"]:checked`,
-          );
-          if (cor) q.correct = +cor.value;
+          statusKey = "pending";
+          statusLabel = "Chưa nộp";
+          badgeCls = "badge-warning";
         }
-      });
-    };
+      }
+      return { ...r, statusKey, statusLabel, badgeCls };
+    });
 
-    const renderDetailModal = () => {
-      const qCardsHtml = editState.questions
-        .map((q, idx) => {
-          const qType = q.type || (q.options ? "Trắc nghiệm" : "Điền đáp án");
-          let answerBlock = "";
-          if (qType === "Điền đáp án") {
-            answerBlock = `<div class="asg-field" style="margin-top:8px;">
-              <label>Đáp án chính xác</label>
-              <input class="input det-q-fill" value="${esc(q.answer || "")}" placeholder="Nhập đáp án đúng...">
-            </div>`;
-          } else if (qType === "Đúng - Sai") {
-            answerBlock = `<div style="display:flex;gap:16px;margin-top:8px;">
-              <label class="check"><input type="radio" name="det-cor-${idx}" value="0" ${Number(q.correct) === 0 ? "checked" : ""}> Đúng</label>
-              <label class="check"><input type="radio" name="det-cor-${idx}" value="1" ${Number(q.correct) === 1 ? "checked" : ""}> Sai</label>
-            </div>`;
-          } else {
-            const opts =
-              Array.isArray(q.options) && q.options.length
-                ? q.options
-                : ["", "", "", ""];
-            q.options = opts;
-            answerBlock = opts
-              .map(
-                (opt, oi) => `
-                <div class="asg-det-opt-row">
-                  <input type="radio" name="det-cor-${idx}" value="${oi}" ${Number(q.correct) === oi ? "checked" : ""} title="Đáp án đúng">
-                  <b style="min-width:18px;">${String.fromCharCode(65 + oi)}.</b>
-                  <input class="input grow det-q-opt" data-opt-idx="${oi}" value="${esc(opt)}" placeholder="Phương án ${String.fromCharCode(65 + oi)}">
-                </div>`,
-              )
-              .join("");
-          }
+    const st = assignmentStats(current);
+    const totalExpected = rows.length || st.expected;
+    const totalSubmitted = rows.filter((r) => r.submitted).length;
+    const pct = totalExpected
+      ? Math.round((totalSubmitted / totalExpected) * 100)
+      : 0;
+    const unsubmittedList = rows.filter((r) => !r.submitted);
 
-          return `<div class="asg-det-q-card" data-det-q-idx="${idx}">
-            <div class="asg-det-q-head">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span class="asg-q-badge">Câu ${idx + 1}</span>
-                <span class="muted" style="font-size:12px;">${esc(qType)} · ${esc(q.level || "Nhận biết")}</span>
-              </div>
-              <div class="asg-q-tools">
-                <button class="btn btn-sm" data-det-up="${idx}" type="button" ${idx === 0 ? "disabled" : ""} title="Lên">↑</button>
-                <button class="btn btn-sm" data-det-down="${idx}" type="button" ${idx === editState.questions.length - 1 ? "disabled" : ""} title="Xuống">↓</button>
-                <button class="btn btn-sm" data-det-del-q="${idx}" type="button" style="color:#dc2626;">Xóa câu</button>
-              </div>
-            </div>
-            <div class="asg-field">
-              <label>Nội dung câu hỏi</label>
-              <textarea class="input det-q-text" rows="2">${esc(q.q || "")}</textarea>
-            </div>
-            ${answerBlock}
-          </div>`;
+    shell(
+      current.title,
+      `<p>${esc(subjectName(current.subject))} · ${esc(current.kind)} · Lớp <b>${esc((current.classIds || []).join(", "))}</b> · Hạn ${current.due ? fmtDate(current.due) : "Chưa đặt"}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:var(--surface-2,#f8fafc);padding:10px 12px;border-radius:8px;margin-bottom:12px;">
+        <div>Hoàn thành: <b>${totalSubmitted}/${totalExpected} học sinh (${pct}%)</b> · Chờ chấm: <b>${st.pending}</b></div>
+        ${unsubmittedList.length ? `<button class="btn btn-sm" id="asg-remind-btn" type="button">🔔 Nhắc học sinh chưa nộp (${unsubmittedList.length})</button>` : `<span class="muted">Tất cả học sinh đã nộp bài</span>`}
+      </div>
+      <div class="asg-work">${esc(current.instructions || "Chưa có dữ liệu nội dung đề bài.").replace(/\n/g, "<br>")}</div>
+      <div class="tabs" style="margin-top:12px;">
+        <button class="is-active" data-roster="all" type="button">Tất cả (${rows.length})</button>
+        <button data-roster="submitted" type="button">Đã nộp (${rows.filter((r) => r.statusKey === "submitted").length})</button>
+        <button data-roster="pending" type="button">Chưa nộp (${rows.filter((r) => r.statusKey === "pending").length})</button>
+        <button data-roster="overdue" type="button">Quá hạn (${rows.filter((r) => r.statusKey === "overdue").length})</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Học sinh</th><th>Lớp</th><th>Trạng thái</th><th>Điểm</th><th></th></tr></thead>
+          <tbody>
+            ${
+              rows
+                .map(
+                  (r) => `
+              <tr data-status-key="${r.statusKey}">
+                <td>${esc(r.s.name)}</td>
+                <td>${esc(r.s.classId)}</td>
+                <td><span class="badge ${r.badgeCls}">${esc(r.statusLabel)}</span></td>
+                <td>${fmtScore(r.score)}</td>
+                <td>${r.submitted ? `<button class="btn btn-sm" data-work="${esc(r.studentId)}">Mở bài</button>` : ""}</td>
+              </tr>`,
+                )
+                .join("") ||
+              `<tr><td colspan="5">Chưa có lượt giao bài.</td></tr>`
+            }
+          </tbody>
+        </table>
+      </div>`,
+      st.pending
+        ? `<button class="btn btn-primary" data-grade="${esc(id)}">Chấm bài chờ (${st.pending})</button>`
+        : "",
+    );
+
+    dlg.querySelector("#asg-remind-btn")?.addEventListener("click", () => {
+      const names = unsubmittedList.map((r) => r.s.name).join(", ");
+      toast(
+        `Đã gửi thông báo nhắc nộp bài tới ${unsubmittedList.length} học sinh: ${names}`,
+      );
+    });
+  }
+
+  function work(id, studentId) {
+    current = ASSIGNMENT_BY_ID[id];
+    const row = JOINED.find(
+      (r) => r.assignmentId === id && r.studentId === studentId && r.submitted,
+    );
+    if (!row) return;
+    const answers = row.answers ?? [];
+    let content = row.response ? esc(row.response).replace(/\n/g, "<br>") : "";
+    if (answers.length) {
+      content += answers
+        .map((a) => {
+          const q = QUESTIONS.find((q) => q.id === a.questionId);
+          return `<p><b>${esc(q?.q || a.questionId)}</b><br>Trả lời: ${esc(a.response ?? "Chưa có dữ liệu")}</p>`;
         })
         .join("");
+    }
+    shell(
+      `Bài làm: ${row.s.name}`,
+      `<p>${esc(current.title)} · Lớp ${esc(row.s.classId)}</p><div class="asg-work">${content || "Chưa có dữ liệu nội dung bài làm. Dữ liệu mẫu chỉ lưu trạng thái nộp và điểm tổng."}</div>
+      <form id="asg-grade" data-student="${esc(studentId)}" class="asg-form">
+      <label>Điểm (0–10)<input class="input" name="score" type="number" min="0" max="10" step="0.1" required value="${row.score ?? ""}"></label>
+      <label>Nhận xét bài làm<textarea class="input" name="comment" rows="3" maxlength="2000">${esc(row.comment ?? "")}</textarea></label>
+      ${content ? "" : '<p class="muted">Chỉ lưu điểm khi giáo viên đã đối chiếu bài làm ngoài hệ thống.</p>'}</form>`,
+      `<button class="btn" data-detail="${esc(id)}">Danh sách nộp bài</button><button class="btn btn-primary" type="submit" form="asg-grade">Lưu điểm và tiếp tục</button>`,
+    );
+  }
 
-      shell(
-        `Chi tiết đề bài: ${asg.title}`,
-        `
-        <div class="asg-info-box">
-          <h4 class="asg-info-box-title">
-            <span>Thông tin chung</span>
-            <span class="muted" style="font-size:12px;font-weight:500;">Ngày tạo: ${fmtDate(asg.created)}</span>
-          </h4>
-          <div class="asg-grid-2">
-            <label class="asg-col-full">Tên bài *
-              <input class="input" id="det-title" value="${esc(editState.title)}">
-            </label>
-            <label>Môn học
-              <select class="select" id="det-subject">
-                ${SUBJECTS.map((s) => `<option value="${s.id}" ${s.id === editState.subject ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
-              </select>
-            </label>
-            <label>Loại bài
-              <select class="select" id="det-kind">
-                <option value="Bài tập" ${editState.kind === "Bài tập" ? "selected" : ""}>Bài tập</option>
-                <option value="Bài kiểm tra" ${editState.kind === "Bài kiểm tra" ? "selected" : ""}>Bài kiểm tra</option>
-              </select>
-            </label>
-            <label>Khối lớp
-              <select class="select" id="det-grade">
-                ${[1, 2, 3, 4, 5].map((g) => `<option value="${g}" ${String(g) === editState.grade ? "selected" : ""}>Lớp ${g}</option>`).join("")}
-              </select>
-            </label>
-            <label>Thời gian làm bài (phút)
-              <input class="input" id="det-duration" type="number" min="1" value="${esc(editState.duration)}">
-            </label>
-            <label>Thời gian bắt đầu
-              <input class="input" id="det-start" type="datetime-local" value="${esc(editState.start)}">
-            </label>
-            <label>Hạn nộp bài
-              <input class="input" id="det-due" type="datetime-local" value="${esc(editState.due)}">
-            </label>
-            <label class="asg-col-full">Mô tả / Hướng dẫn làm bài
-              <textarea class="input" id="det-desc" rows="2">${esc(editState.description)}</textarea>
-            </label>
-          </div>
-        </div>
-
-        <div class="asg-info-box" style="margin-bottom:0;">
-          <div class="asg-info-box-title">
-            <span>Danh sách câu hỏi trong đề (${editState.questions.length} câu — chỉnh sửa trực tiếp)</span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn btn-sm" id="det-add-from-qb" type="button">+ Thêm từ Ngân hàng</button>
-              <button class="btn btn-sm" id="det-add-q" type="button">+ Thêm câu hỏi</button>
-            </div>
-          </div>
-          <div id="det-questions-list">
-            ${
-              qCardsHtml ||
-              `<p class="muted" style="text-align:center;padding:24px;border:1px dashed var(--border,#cbd5e1);border-radius:10px;background:#fff;">Đề hiện chưa có câu hỏi nào. Bấm "+ Thêm câu hỏi" hoặc "+ Thêm từ Ngân hàng" để bổ sung.</p>`
-            }
-          </div>
-        </div>
-        `,
-        `
-        <div class="asg-det-foot">
-          <div class="asg-det-foot-left">
-            <button class="btn" id="det-clone" type="button">Nhân bản</button>
-            <button class="btn" id="det-export-pdf" type="button">Xuất file PDF</button>
-            <button class="btn" id="det-delete" type="button" style="color:#dc2626;">Xóa</button>
-          </div>
-          <div class="asg-det-foot-right">
-            <button class="btn btn-primary" id="det-save" type="button">Lưu thay đổi</button>
-            <button class="btn" data-close type="button">Đóng</button>
-          </div>
-        </div>
-        `,
-      );
-
-      // Reorder / Xóa câu hỏi trực tiếp trong Chi tiết
-      dlg.querySelectorAll("[data-det-up]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          syncDetailDomToState();
-          const idx = +btn.dataset.detUp;
-          if (idx <= 0) return;
-          [editState.questions[idx - 1], editState.questions[idx]] = [
-            editState.questions[idx],
-            editState.questions[idx - 1],
-          ];
-          renderDetailModal();
-        });
-      });
-
-      dlg.querySelectorAll("[data-det-down]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          syncDetailDomToState();
-          const idx = +btn.dataset.detDown;
-          if (idx >= editState.questions.length - 1) return;
-          [editState.questions[idx + 1], editState.questions[idx]] = [
-            editState.questions[idx],
-            editState.questions[idx + 1],
-          ];
-          renderDetailModal();
-        });
-      });
-
-      dlg.querySelectorAll("[data-det-del-q]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          syncDetailDomToState();
-          editState.questions.splice(+btn.dataset.detDelQ, 1);
-          renderDetailModal();
-        });
-      });
-
-      // Thêm câu mới trực tiếp
-      dlg.querySelector("#det-add-q")?.addEventListener("click", () => {
-        syncDetailDomToState();
-        editState.questions.push({
-          id: `q_det_${Date.now()}`,
-          q: "",
-          type: "Trắc nghiệm",
-          level: "Thông hiểu",
-          topic: editState.topic || "Tổng hợp",
-          options: ["", "", "", ""],
-          correct: 0,
-        });
-        renderDetailModal();
-      });
-
-      // Thêm câu từ Ngân hàng vào chi tiết
-      dlg.querySelector("#det-add-from-qb")?.addEventListener("click", () => {
-        syncDetailDomToState();
-        const existingIds = new Set(editState.questions.map((q) => q.id));
-        const pool = QUESTIONS.filter(
-          (q) => !q.deleted && q.subject === editState.subject,
-        );
-        subDlg.innerHTML = `
-          <div class="dialog-head">
-            <h2>Chọn thêm câu hỏi từ Ngân hàng (${esc(subjectName(editState.subject))})</h2>
-            <button class="dialog-x" data-sub-close type="button">×</button>
-          </div>
-          <div class="dialog-body">
-            <div class="asg-picker-list">
-              ${
-                pool
-                  .map(
-                    (q) => `
-                <label class="asg-picker-row">
-                  <input type="checkbox" value="${esc(q.id)}" ${existingIds.has(q.id) ? "disabled checked" : ""}>
-                  <div>
-                    <div><b>${esc(q.q)}</b></div>
-                    <div class="muted" style="font-size:12px;">Lớp ${q.grade} · ${esc(q.topic || "")} · ${esc(q.level)}</div>
-                  </div>
-                </label>`,
-                  )
-                  .join("") ||
-                `<p class="muted">Không có câu hỏi nào thuộc môn này.</p>`
-              }
-            </div>
-          </div>
-          <div class="dialog-foot">
-            <button class="btn btn-primary" id="det-pick-qb-ok" type="button">Thêm vào đề</button>
-            <button class="btn" data-sub-close type="button">Hủy</button>
-          </div>`;
-        subDlg
-          .querySelector("#det-pick-qb-ok")
-          .addEventListener("click", () => {
-            const picked = [
-              ...subDlg.querySelectorAll(
-                ".asg-picker-list input:checked:not(:disabled)",
-              ),
-            ].map((i) => i.value);
-            picked.forEach((qid) => {
-              const found = QUESTIONS.find((q) => q.id === qid);
-              if (found) editState.questions.push({ ...found });
-            });
-            subDlg.close();
-            renderDetailModal();
-          });
-        subDlg.showModal();
-      });
-
-      // Lưu thay đổi trực tiếp
-      dlg.querySelector("#det-save")?.addEventListener("click", () => {
-        syncDetailDomToState();
-        if (!editState.title.trim()) {
-          return toast("Tên bài không được để trống.");
-        }
-        const instructionsText =
-          editState.description.trim() ||
-          editState.questions.map((q, i) => `Câu ${i + 1}: ${q.q}`).join("\n");
-
-        Object.assign(asg, {
-          title: editState.title.trim(),
-          subject: editState.subject,
-          kind: editState.kind,
-          grade: Number(editState.grade),
-          duration: editState.duration,
-          start: editState.start,
-          due: editState.due,
-          description: editState.description.trim(),
-          instructions: instructionsText,
-          questions: editState.questions,
-          questionIds: editState.questions.map((q) => q.id),
-          questionCount: editState.questions.length,
-        });
-        ASSIGNMENT_BY_ID[asg.id] = asg;
-        persistAssignmentExt(asg);
-        refresh();
-        toast("Đã lưu toàn bộ chỉnh sửa của đề bài!");
-      });
-
-      // Nhân bản (ở cuối form chi tiết)
-      dlg.querySelector("#det-clone")?.addEventListener("click", () => {
-        syncDetailDomToState();
-        const copy = createAssignment({
-          title: `${editState.title.trim() || asg.title} (Bản sao)`,
-          instructions: editState.description.trim() || asg.instructions || "",
-          classIds: asg.classIds ? [...asg.classIds] : [],
-          subject: editState.subject,
-          kind: editState.kind,
-          due: editState.due || toISO(DEMO_NOW),
-        });
-        if (copy) {
-          Object.assign(copy, {
-            ...asg,
-            id: copy.id,
-            title: `${editState.title.trim() || asg.title} (Bản sao)`,
-            subject: editState.subject,
-            kind: editState.kind,
-            grade: Number(editState.grade),
-            duration: editState.duration,
-            description: editState.description.trim(),
-            questions: editState.questions.map((q) => ({
-              ...q,
-              options: q.options ? [...q.options] : undefined,
-            })),
-            questionIds: editState.questions.map((q) => q.id),
-            draft: true,
-            archived: false,
-          });
-          ASSIGNMENT_BY_ID[copy.id] = copy;
-          persistAssignmentExt(copy);
-          refresh();
-          toast("Đã nhân bản bài thành công!");
-        }
-      });
-
-      // Xuất file PDF (ở cuối form chi tiết)
-      dlg.querySelector("#det-export-pdf")?.addEventListener("click", () => {
-        syncDetailDomToState();
-        exportAssignmentToPdfWindow(
-          {
-            ...asg,
-            title: editState.title.trim() || asg.title,
-            subject: editState.subject,
-            kind: editState.kind,
-            duration: editState.duration,
-            description: editState.description.trim(),
-          },
-          editState.questions,
-        );
-      });
-
-      // Xóa bài (ở cuối form chi tiết)
-      dlg.querySelector("#det-delete")?.addEventListener("click", () => {
-        if (!confirm(`Bạn có chắc chắn muốn xóa bài "${asg.title}" không?`))
-          return;
-        asg.deleted = true;
-        const idx = ASSIGNMENTS.findIndex((x) => x.id === asg.id);
-        if (idx >= 0) ASSIGNMENTS.splice(idx, 1);
-        delete ASSIGNMENT_BY_ID[asg.id];
-        removeAssignmentExt(asg.id);
-        refresh();
-        dlg.close();
-        toast("Đã xóa bài.");
-      });
-    };
-
-    renderDetailModal();
+  function grade(id) {
+    const next = JOINED.find(
+      (r) => r.assignmentId === id && r.submitted && !r.graded,
+    );
+    if (next) work(id, next.studentId);
+    else {
+      detail(id);
+      toast("Đã chấm hết bài chờ.");
+    }
   }
 
   root.addEventListener("click", (e) => {
@@ -1552,11 +1250,8 @@ export function mountAssignmentFlows(
         openWizard(null, []);
         return;
       }
-      if (b.id === "asg-confirm-assign") {
-        const ids = selectionApi?.getSelectedIds
-          ? selectionApi.getSelectedIds()
-          : [];
-        openAssignModal(ids);
+      if (b.id === "asg-assign") {
+        openAssignModal(null);
         return;
       }
       if (b.hasAttribute("data-close")) {
@@ -1567,18 +1262,128 @@ export function mountAssignmentFlows(
         detail(b.dataset.detail);
         return;
       }
+      if (b.dataset.grade) {
+        grade(b.dataset.grade);
+        return;
+      }
+      if (b.dataset.work) {
+        work(current.id, b.dataset.work);
+        return;
+      }
+      if (b.dataset.assignId) {
+        openAssignModal(b.dataset.assignId);
+        return;
+      }
+      if (b.dataset.editAsg) {
+        const asg = ASSIGNMENT_BY_ID[b.dataset.editAsg];
+        if (asg) openWizard(asg, []);
+        return;
+      }
+      if (b.dataset.cloneAsg) {
+        const orig = ASSIGNMENT_BY_ID[b.dataset.cloneAsg];
+        if (!orig) return;
+        const copy = createAssignment({
+          title: `${orig.title} (Bản sao)`,
+          instructions: orig.instructions || "",
+          classIds: orig.classIds ? [...orig.classIds] : ["10A1"],
+          subject: orig.subject,
+          kind: orig.kind,
+          due: orig.due || toISO(DEMO_NOW),
+        });
+        if (copy) {
+          Object.assign(copy, {
+            ...orig,
+            id: copy.id,
+            title: `${orig.title} (Bản sao)`,
+            questions: orig.questions
+              ? orig.questions.map((q) => ({ ...q }))
+              : [],
+            questionIds: orig.questionIds ? [...orig.questionIds] : [],
+            draft: true,
+            archived: false,
+          });
+          ASSIGNMENT_BY_ID[copy.id] = copy;
+          persistAssignmentExt(copy);
+          refresh();
+          toast("Đã nhân bản đề sang mục Bản nháp.");
+        }
+        return;
+      }
+      if (b.dataset.delAsg) {
+        const asg = ASSIGNMENT_BY_ID[b.dataset.delAsg];
+        if (!asg) return;
+        const st = assignmentStats(asg);
+        if (st.submitted > 0) {
+          if (
+            !confirm(
+              `Cảnh báo: Bài "${asg.title}" đã có ${st.submitted} học sinh nộp bài nên không thể xóa vĩnh viễn.\nBạn có muốn chuyển bài sang trạng thái LƯU TRỮ không?`,
+            )
+          )
+            return;
+          asg.archived = true;
+          persistAssignmentExt(asg);
+          refresh();
+          toast("Đã chuyển bài sang mục Đã lưu trữ.");
+        } else {
+          if (!confirm(`Bạn có chắc chắn muốn xóa bài "${asg.title}" không?`))
+            return;
+          asg.deleted = true;
+          const idx = ASSIGNMENTS.findIndex((x) => x.id === asg.id);
+          if (idx >= 0) ASSIGNMENTS.splice(idx, 1);
+          delete ASSIGNMENT_BY_ID[asg.id];
+          removeAssignmentExt(asg.id);
+          refresh();
+          toast("Đã xóa bài.");
+        }
+        return;
+      }
+      if (b.dataset.roster) {
+        const filterKey = b.dataset.roster;
+        dlg.querySelectorAll("[data-status-key]").forEach((tr) => {
+          tr.hidden = filterKey !== "all" && tr.dataset.statusKey !== filterKey;
+        });
+        dlg
+          .querySelectorAll("[data-roster]")
+          .forEach((x) => x.classList.toggle("is-active", x === b));
+        return;
+      }
       return;
     }
 
-    if (e.target.closest("input[type='checkbox']")) return;
     const row = e.target.closest("tr[data-row-detail]");
     if (row) detail(row.dataset.rowDetail);
+  });
+
+  dlg.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (!f.reportValidity()) return;
+    const values = new FormData(f);
+    if (f.id === "asg-grade") {
+      const row = JOINED.find(
+        (r) =>
+          r.assignmentId === current.id && r.studentId === f.dataset.student,
+      );
+      if (
+        saveGrade(
+          row,
+          Number(values.get("score")),
+          values.get("comment").trim(),
+        )
+      ) {
+        refresh();
+        grade(current.id);
+      }
+    }
   });
 
   if (preset?.open === "create") {
     openWizard(null, preset.questionIds || []);
   } else if (preset?.assignmentId) {
-    detail(preset.assignmentId);
+    if (preset.open === "grade") grade(preset.assignmentId);
+    else if (preset.open === "submission")
+      work(preset.assignmentId, preset.studentId);
+    else detail(preset.assignmentId);
   }
 
   return () => {
