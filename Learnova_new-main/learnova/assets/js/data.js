@@ -179,8 +179,22 @@ const CLASS_DEFS = [
   { id: "1B", grade: 1, size: 20, bias: 0.01, color: "blue" },
   { id: "2A", grade: 2, size: 20, bias: -0.03, color: "amber" },
   { id: "3B", grade: 3, size: 20, bias: 0.02, color: "rose" },
-  { id: "4A", grade: 4, size: 20, bias: 0, status: "Đã kết thúc", color: "blue" },
-  { id: "5B", grade: 5, size: 20, bias: -0.02, status: "Lưu trữ", color: "amber" },
+  {
+    id: "4A",
+    grade: 4,
+    size: 20,
+    bias: 0,
+    status: "Đã kết thúc",
+    color: "blue",
+  },
+  {
+    id: "5B",
+    grade: 5,
+    size: 20,
+    bias: -0.02,
+    status: "Lưu trữ",
+    color: "amber",
+  },
 ];
 export const CLASS_STATUSES = ["Đang hoạt động", "Đã kết thúc", "Lưu trữ"];
 export const CLASS_COLORS = {
@@ -623,10 +637,19 @@ export const ASSIGNMENTS = [
 ];
 // Mỗi lớp bổ sung có đủ bài của ba môn để kiểm tra hoạt động và báo cáo.
 for (const c of CLASS_DEFS.slice(5)) {
-  for (const subject of SUBJECTS) ASSIGNMENTS.push(A(
-    `demo-${c.id}-${subject.id}`, `Ôn tập ${subject.name} - ${c.id}`, subject.id,
-    "Bài tập", [c.id], "2026-11-10", "2026-11-25", { rate: 0.8, mean: 7.2 },
-  ));
+  for (const subject of SUBJECTS)
+    ASSIGNMENTS.push(
+      A(
+        `demo-${c.id}-${subject.id}`,
+        `Ôn tập ${subject.name} - ${c.id}`,
+        subject.id,
+        "Bài tập",
+        [c.id],
+        "2026-11-10",
+        "2026-11-25",
+        { rate: 0.8, mean: 7.2 },
+      ),
+    );
 }
 export const ASSIGNMENT_BY_ID = Object.fromEntries(
   ASSIGNMENTS.map((a) => [a.id, a]),
@@ -678,6 +701,33 @@ for (const a of ASSIGNMENTS) {
     SUBMISSIONS.forEach((x) => {
       if (x !== hit && x.at && x.at > hit.at - 30 * 60e3) x.at -= 3 * 3600e3;
     });
+  }
+}
+{
+  /* Thêm bài có câu tự luận / điền ngắn cần giáo viên chấm. Các lượt nộp bị bỏ trạng thái
+     "đã chấm" theo hàm băm cố định (không dùng rng) nên dữ liệu cũ không đổi và lần nào
+     tải trang cũng cho cùng kết quả. keep = tỷ lệ lượt nộp vẫn ở trạng thái đã chấm. */
+  const EXTRA_MANUAL = { a04: 0.8, a12: 0.7, a13: 0.75, a16: 0.35, a17: 0.4 };
+  const stable = (text) => {
+    let h = 2166136261;
+    for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return (h >>> 0) / 4294967296;
+  };
+  for (const [id, keep] of Object.entries(EXTRA_MANUAL)) {
+    const a = ASSIGNMENT_BY_ID[id];
+    if (!a) continue;
+    a.grading = "manual";
+    a.gradedShare = keep;
+    for (const x of SUBMISSIONS)
+      if (
+        x.assignmentId === id &&
+        x.submitted &&
+        x.graded &&
+        stable(`${id}:${x.studentId}`) >= keep
+      ) {
+        x.graded = false;
+        x.score = null;
+      }
   }
 }
 export const JOINED = SUBMISSIONS.map((x) => ({
@@ -813,11 +863,18 @@ export const REPORT_LOG_SEED = [
 ];
 // Lịch sử mẫu có mã người nhận để lọc chính xác từng học sinh.
 for (const c of CLASS_DEFS) {
-  const recipients = studentsOf(c.id).filter((s) => s.link === "linked").map((s) => s.id);
+  const recipients = studentsOf(c.id)
+    .filter((s) => s.link === "linked")
+    .map((s) => s.id);
   REPORT_LOG_SEED.push({
-    at: new Date(2026, 10, 20, 16, 30).getTime(), scope: `Lớp ${c.id}`,
-    recipients, count: recipients.length, skipped: c.size - recipients.length,
-    content: ["Điểm từng môn", "Tỷ lệ nộp bài"], channels: ["Thông báo trong ứng dụng"], status: "Dữ liệu mẫu",
+    at: new Date(2026, 10, 20, 16, 30).getTime(),
+    scope: `Lớp ${c.id}`,
+    recipients,
+    count: recipients.length,
+    skipped: c.size - recipients.length,
+    content: ["Điểm từng môn", "Tỷ lệ nộp bài"],
+    channels: ["Thông báo trong ứng dụng"],
+    status: "Dữ liệu mẫu",
   });
 }
 
@@ -1232,6 +1289,445 @@ export const QUESTIONS = [
     "Write 3 sentences about your daily routine.",
     { answer: "Chấm theo tiêu chí: đúng ngữ pháp, đủ 3 câu, từ vựng phù hợp." },
   ),
+  /* Bổ sung: đủ dạng Đúng / Sai, Điền đáp án ngắn, Tự luận cho 3 môn × 5 khối */
+  Q("toan", 1, "Số và phép tính", "Nhận biết", TF, "7 + 2 = 9.", {
+    answer: "Đúng",
+  }),
+  Q("toan", 1, "Số và phép tính", "Nhận biết", TF, "10 − 4 = 5.", {
+    answer: "Sai",
+  }),
+  Q("toan", 1, "Số và phép tính", "Nhận biết", FILL, "3 + 6 = ?", {
+    answer: "9",
+  }),
+  Q(
+    "toan",
+    1,
+    "Số và phép tính",
+    "Thông hiểu",
+    FILL,
+    "Số liền trước của 10 là:",
+    { answer: "9" },
+  ),
+  Q("toan", 2, "Số và phép tính", "Nhận biết", TF, "5 × 3 = 15.", {
+    answer: "Đúng",
+  }),
+  Q(
+    "toan",
+    2,
+    "Hình học và đo lường",
+    "Nhận biết",
+    TF,
+    "Hình vuông có 3 cạnh.",
+    { answer: "Sai" },
+  ),
+  Q("toan", 2, "Số và phép tính", "Thông hiểu", FILL, "24 : 4 = ?", {
+    answer: "6",
+  }),
+  Q("toan", 2, "Hình học và đo lường", "Thông hiểu", FILL, "1 giờ = ... phút", {
+    answer: "60",
+  }),
+  Q("toan", 3, "Hình học và đo lường", "Nhận biết", TF, "1 km = 1000 m.", {
+    answer: "Đúng",
+  }),
+  Q(
+    "toan",
+    3,
+    "Số và phép tính",
+    "Thông hiểu",
+    TF,
+    "Số 305 đọc là ba mươi lăm.",
+    { answer: "Sai" },
+  ),
+  Q("toan", 3, "Số và phép tính", "Thông hiểu", FILL, "6 × 7 = ?", {
+    answer: "42",
+  }),
+  Q(
+    "toan",
+    3,
+    "Hình học và đo lường",
+    "Vận dụng",
+    FILL,
+    "Chu vi hình vuông có cạnh 5 cm là ... cm.",
+    { answer: "20" },
+  ),
+  Q(
+    "toan",
+    4,
+    "Số và phép tính",
+    "Thông hiểu",
+    TF,
+    "Phân số 1/2 bằng phân số 2/4.",
+    { answer: "Đúng" },
+  ),
+  Q(
+    "toan",
+    4,
+    "Số và phép tính",
+    "Thông hiểu",
+    TF,
+    "Số 1 000 000 có 5 chữ số 0.",
+    { answer: "Sai" },
+  ),
+  Q("toan", 4, "Số và phép tính", "Thông hiểu", FILL, "125 × 8 = ?", {
+    answer: "1000",
+  }),
+  Q(
+    "toan",
+    4,
+    "Hình học và đo lường",
+    "Vận dụng",
+    FILL,
+    "Diện tích hình chữ nhật dài 9 cm, rộng 4 cm là ... cm².",
+    { answer: "36" },
+  ),
+  Q("toan", 5, "Số và phép tính", "Thông hiểu", TF, "25% của 80 là 20.", {
+    answer: "Đúng",
+  }),
+  Q(
+    "toan",
+    5,
+    "Hình học và đo lường",
+    "Thông hiểu",
+    TF,
+    "Hình tròn có bán kính 3 cm thì đường kính là 9 cm.",
+    { answer: "Sai" },
+  ),
+  Q("toan", 5, "Số và phép tính", "Thông hiểu", FILL, "0,5 + 0,25 = ?", {
+    answer: "0,75",
+  }),
+  Q(
+    "toan",
+    5,
+    "Hình học và đo lường",
+    "Vận dụng",
+    FILL,
+    "Thể tích hình lập phương cạnh 3 cm là ... cm³.",
+    { answer: "27" },
+  ),
+  Q(
+    "toan",
+    3,
+    "Số và phép tính",
+    "Vận dụng",
+    ESSAY,
+    "Một cửa hàng có 120 kg gạo, buổi sáng bán được 1/4 số gạo đó. Hỏi còn lại bao nhiêu ki-lô-gam gạo? Trình bày lời giải.",
+    {
+      answer:
+        "Chấm theo tiêu chí: đúng phép tính, đúng kết quả (90 kg), có lời giải và đáp số.",
+    },
+  ),
+  Q(
+    "toan",
+    5,
+    "Số và phép tính",
+    "Vận dụng",
+    ESSAY,
+    "Một xe máy đi 90 km hết 2 giờ 30 phút. Tính vận tốc của xe máy. Trình bày lời giải.",
+    {
+      answer:
+        "Chấm theo tiêu chí: đổi đúng 2 giờ 30 phút = 2,5 giờ, tính đúng 36 km/giờ, có đáp số.",
+    },
+  ),
+  Q("van", 1, "Chính tả", "Nhận biết", TF, "Tiếng “bàn” có vần “an”.", {
+    answer: "Đúng",
+  }),
+  Q("van", 1, "Chính tả", "Nhận biết", TF, "Từ “mèo” có 3 tiếng.", {
+    answer: "Sai",
+  }),
+  Q("van", 1, "Chính tả", "Nhận biết", FILL, "Điền c hoặc k: ___on mèo", {
+    answer: "c",
+  }),
+  Q("van", 1, "Chính tả", "Thông hiểu", FILL, "Điền g hoặc gh: ___ế gỗ", {
+    answer: "gh",
+  }),
+  Q(
+    "van",
+    2,
+    "Luyện từ và câu",
+    "Nhận biết",
+    TF,
+    "“Học sinh” là từ chỉ sự vật.",
+    { answer: "Đúng" },
+  ),
+  Q(
+    "van",
+    2,
+    "Luyện từ và câu",
+    "Thông hiểu",
+    TF,
+    "“Chạy” là từ chỉ đặc điểm.",
+    { answer: "Sai" },
+  ),
+  Q(
+    "van",
+    2,
+    "Luyện từ và câu",
+    "Thông hiểu",
+    FILL,
+    "Điền từ trái nghĩa: cao – ___",
+    { answer: "thấp" },
+  ),
+  Q(
+    "van",
+    2,
+    "Luyện từ và câu",
+    "Thông hiểu",
+    FILL,
+    "Câu “Ai là học sinh giỏi?” kết thúc bằng dấu gì?",
+    { answer: "Dấu chấm hỏi" },
+  ),
+  Q(
+    "van",
+    3,
+    "Luyện từ và câu",
+    "Nhận biết",
+    TF,
+    "“Xanh biếc” là từ chỉ màu sắc.",
+    { answer: "Đúng" },
+  ),
+  Q(
+    "van",
+    3,
+    "Luyện từ và câu",
+    "Thông hiểu",
+    TF,
+    "Câu “Mưa rơi lả tả.” có dùng biện pháp so sánh.",
+    { answer: "Sai" },
+  ),
+  Q(
+    "van",
+    3,
+    "Luyện từ và câu",
+    "Thông hiểu",
+    FILL,
+    "Điền từ so sánh: Trăng tròn ___ cái đĩa.",
+    { answer: "như" },
+  ),
+  Q(
+    "van",
+    3,
+    "Luyện từ và câu",
+    "Thông hiểu",
+    FILL,
+    "Từ đồng nghĩa với “siêng năng” là ___",
+    { answer: "chăm chỉ" },
+  ),
+  Q(
+    "van",
+    4,
+    "Luyện từ và câu",
+    "Thông hiểu",
+    TF,
+    "Trong câu “Bạn Lan học giỏi.”, “Bạn Lan” là chủ ngữ.",
+    { answer: "Đúng" },
+  ),
+  Q("van", 4, "Luyện từ và câu", "Thông hiểu", TF, "“Nhanh nhẹn” là danh từ.", {
+    answer: "Sai",
+  }),
+  Q(
+    "van",
+    4,
+    "Luyện từ và câu",
+    "Vận dụng",
+    FILL,
+    "Vị ngữ của câu “Chim hót líu lo.” là ___",
+    { answer: "hót líu lo" },
+  ),
+  Q(
+    "van",
+    4,
+    "Luyện từ và câu",
+    "Thông hiểu",
+    FILL,
+    "Danh từ chỉ người trong câu “Cô giáo đang giảng bài.” là ___",
+    { answer: "cô giáo" },
+  ),
+  Q("van", 5, "Luyện từ và câu", "Thông hiểu", TF, "“Hòa bình” là từ ghép.", {
+    answer: "Đúng",
+  }),
+  Q(
+    "van",
+    5,
+    "Luyện từ và câu",
+    "Thông hiểu",
+    TF,
+    "Dấu hai chấm dùng để kết thúc câu.",
+    { answer: "Sai" },
+  ),
+  Q(
+    "van",
+    5,
+    "Luyện từ và câu",
+    "Thông hiểu",
+    FILL,
+    "Từ trái nghĩa với “hòa bình” là ___",
+    { answer: "chiến tranh" },
+  ),
+  Q(
+    "van",
+    5,
+    "Luyện từ và câu",
+    "Nhận biết",
+    FILL,
+    "Từ nối trong câu “Em thích mèo và chó.” là ___",
+    { answer: "và" },
+  ),
+  Q(
+    "van",
+    2,
+    "Tập làm văn",
+    "Vận dụng",
+    ESSAY,
+    "Viết 3–4 câu giới thiệu về cô giáo của em.",
+    {
+      answer:
+        "Chấm theo tiêu chí: đủ 3–4 câu, đúng ngữ pháp, nêu được đặc điểm nổi bật của cô giáo.",
+    },
+  ),
+  Q(
+    "van",
+    4,
+    "Tập làm văn",
+    "Vận dụng",
+    ESSAY,
+    "Viết đoạn văn 6–8 câu tả một cây mà em yêu thích.",
+    {
+      answer:
+        "Chấm theo tiêu chí: đủ ý (thân, lá, hoa/quả), dùng từ gợi tả, câu văn mạch lạc, đúng chính tả.",
+    },
+  ),
+  Q("anh", 1, "Vocabulary", "Nhận biết", TF, "“Cat” nghĩa là con chó.", {
+    answer: "Sai",
+  }),
+  Q("anh", 1, "Vocabulary", "Nhận biết", TF, "“Red” là một màu sắc.", {
+    answer: "Đúng",
+  }),
+  Q("anh", 1, "Vocabulary", "Nhận biết", FILL, "“Dog” nghĩa là con ___", {
+    answer: "chó",
+  }),
+  Q(
+    "anh",
+    1,
+    "Vocabulary",
+    "Nhận biết",
+    FILL,
+    "Số “hai” trong tiếng Anh là ___",
+    { answer: "two" },
+  ),
+  Q("anh", 2, "Vocabulary", "Nhận biết", TF, "“Mother” nghĩa là mẹ.", {
+    answer: "Đúng",
+  }),
+  Q("anh", 2, "Vocabulary", "Nhận biết", TF, "“Book” là tên một con vật.", {
+    answer: "Sai",
+  }),
+  Q(
+    "anh",
+    2,
+    "Grammar",
+    "Thông hiểu",
+    FILL,
+    "Complete: This is ___ apple. (a / an)",
+    { answer: "an" },
+  ),
+  Q("anh", 2, "Vocabulary", "Thông hiểu", FILL, "What colour is a banana?", {
+    answer: "yellow",
+  }),
+  Q(
+    "anh",
+    3,
+    "Grammar",
+    "Thông hiểu",
+    TF,
+    "“I am eight years old.” là câu đúng.",
+    { answer: "Đúng" },
+  ),
+  Q(
+    "anh",
+    3,
+    "Grammar",
+    "Thông hiểu",
+    TF,
+    "“She are my sister.” là câu đúng.",
+    { answer: "Sai" },
+  ),
+  Q(
+    "anh",
+    3,
+    "Grammar",
+    "Thông hiểu",
+    FILL,
+    "Complete: He ___ a student. (is / am / are)",
+    { answer: "is" },
+  ),
+  Q("anh", 3, "Grammar", "Thông hiểu", FILL, "Plural of “box” is ___", {
+    answer: "boxes",
+  }),
+  Q(
+    "anh",
+    4,
+    "Grammar",
+    "Thông hiểu",
+    TF,
+    "“Yesterday” là từ chỉ thời gian ở quá khứ.",
+    { answer: "Đúng" },
+  ),
+  Q("anh", 4, "Grammar", "Thông hiểu", TF, "“I goes to school.” là câu đúng.", {
+    answer: "Sai",
+  }),
+  Q("anh", 4, "Grammar", "Vận dụng", FILL, "Past tense of “go” is ___", {
+    answer: "went",
+  }),
+  Q("anh", 4, "Vocabulary", "Thông hiểu", FILL, "Opposite of “hot” is ___", {
+    answer: "cold",
+  }),
+  Q(
+    "anh",
+    5,
+    "Grammar",
+    "Vận dụng",
+    TF,
+    "“She has lived here since 2020.” dùng thì hiện tại hoàn thành.",
+    { answer: "Đúng" },
+  ),
+  Q(
+    "anh",
+    5,
+    "Grammar",
+    "Thông hiểu",
+    TF,
+    "“Their” và “there” có cùng nghĩa.",
+    { answer: "Sai" },
+  ),
+  Q("anh", 5, "Grammar", "Thông hiểu", FILL, "Comparative of “good” is ___", {
+    answer: "better",
+  }),
+  Q(
+    "anh",
+    5,
+    "Grammar",
+    "Vận dụng",
+    FILL,
+    "Complete: If it rains, we ___ stay at home. (will / would)",
+    { answer: "will" },
+  ),
+  Q(
+    "anh",
+    3,
+    "Writing",
+    "Vận dụng",
+    ESSAY,
+    "Write 3 sentences about your family.",
+    { answer: "Chấm theo tiêu chí: đúng ngữ pháp, đủ 3 câu, từ vựng phù hợp." },
+  ),
+  Q(
+    "anh",
+    4,
+    "Writing",
+    "Vận dụng",
+    ESSAY,
+    "Write 4 sentences about your favourite animal.",
+    { answer: "Chấm theo tiêu chí: đúng ngữ pháp, đủ 4 câu, từ vựng phù hợp." },
+  ),
 ].map((q, i) => ({ id: `q${pad(i + 1, 3)}`, ...q }));
 
 /* Lưu sau khi sinh dữ liệu demo để việc tải lại không làm đổi kết quả học tập. */
@@ -1486,31 +1982,63 @@ export function validateStudentInput(input) {
 
 // Kiểm tra và lưu cả lô một lần: lỗi bất kỳ dòng nào thì không thêm một phần.
 export function createStudents(inputs) {
-  if (!inputs.length || inputs.length > 1000) throw new Error("Mỗi lần nhập từ 1 đến 1.000 học sinh.");
+  if (!inputs.length || inputs.length > 1000)
+    throw new Error("Mỗi lần nhập từ 1 đến 1.000 học sinh.");
   const prefix = `HS${DEMO_NOW.getFullYear()}`;
-  const added = inputs.map((input, index) => studentFields({ ...input, id: `${prefix}${pad(lastStudentSequence + index + 1, 3)}` }));
-  const keys = new Set(STUDENTS.map((s) => `${s.classId}|${s.dob}|${s.name.toLocaleLowerCase("vi")}`));
+  const added = inputs.map((input, index) =>
+    studentFields({
+      ...input,
+      id: `${prefix}${pad(lastStudentSequence + index + 1, 3)}`,
+    }),
+  );
+  const keys = new Set(
+    STUDENTS.map(
+      (s) => `${s.classId}|${s.dob}|${s.name.toLocaleLowerCase("vi")}`,
+    ),
+  );
   for (const s of added) {
     const key = `${s.classId}|${s.dob}|${s.name.toLocaleLowerCase("vi")}`;
-    if (keys.has(key)) throw new Error(`Học sinh ${s.name} trùng họ tên, ngày sinh và lớp. Vui lòng kiểm tra lại.`);
+    if (keys.has(key))
+      throw new Error(
+        `Học sinh ${s.name} trùng họ tên, ngày sinh và lớp. Vui lòng kiểm tra lại.`,
+      );
     keys.add(key);
   }
   const all = [...STUDENTS, ...added];
-  persistClasses(CLASSES, Object.fromEntries(all.map((s) => [s.id, s.classId])), all, "danh sách học sinh");
+  persistClasses(
+    CLASSES,
+    Object.fromEntries(all.map((s) => [s.id, s.classId])),
+    all,
+    "danh sách học sinh",
+  );
   STUDENTS.push(...added);
-  added.forEach((s) => { STUDENT_BY_ID[s.id] = s; });
+  added.forEach((s) => {
+    STUDENT_BY_ID[s.id] = s;
+  });
   GARDEN = getGarden();
   notifyDataChange();
   return added;
 }
 
 export function moveStudent(id, destinationId) {
-  const s = STUDENT_BY_ID[id], destination = CLASS_BY_ID[destinationId];
+  const s = STUDENT_BY_ID[id],
+    destination = CLASS_BY_ID[destinationId];
   if (!s) throw new Error("Học sinh không còn tồn tại.");
-  if (!destination || destination.status !== CLASS_STATUSES[0] || destinationId === s.classId)
+  if (
+    !destination ||
+    destination.status !== CLASS_STATUSES[0] ||
+    destinationId === s.classId
+  )
     throw new Error("Vui lòng chọn lớp đang hoạt động khác lớp hiện tại.");
-  const all = STUDENTS.map((item) => item.id === id ? { ...s, classId: destinationId } : item);
-  persistClasses(CLASSES, Object.fromEntries(all.map((item) => [item.id, item.classId])), all, "thông tin chuyển lớp");
+  const all = STUDENTS.map((item) =>
+    item.id === id ? { ...s, classId: destinationId } : item,
+  );
+  persistClasses(
+    CLASSES,
+    Object.fromEntries(all.map((item) => [item.id, item.classId])),
+    all,
+    "thông tin chuyển lớp",
+  );
   s.classId = destinationId;
   GARDEN = getGarden();
   notifyDataChange();
@@ -1519,11 +2047,21 @@ export function moveStudent(id, destinationId) {
 
 export function deleteStudents(ids) {
   const unique = [...new Set(ids)];
-  if (!unique.length || unique.some((id) => !STUDENT_BY_ID[id])) throw new Error("Vui lòng chọn học sinh còn tồn tại.");
+  if (!unique.length || unique.some((id) => !STUDENT_BY_ID[id]))
+    throw new Error("Vui lòng chọn học sinh còn tồn tại.");
   const removed = new Set([...DELETED_STUDENT_IDS, ...unique]);
   const all = STUDENTS.filter((s) => !removed.has(s.id));
-  persistClasses(CLASSES, Object.fromEntries(all.map((s) => [s.id, s.classId])), all, "danh sách học sinh", removed);
-  unique.forEach((id) => { DELETED_STUDENT_IDS.add(id); removeStudentFromMemory(id); });
+  persistClasses(
+    CLASSES,
+    Object.fromEntries(all.map((s) => [s.id, s.classId])),
+    all,
+    "danh sách học sinh",
+    removed,
+  );
+  unique.forEach((id) => {
+    DELETED_STUDENT_IDS.add(id);
+    removeStudentFromMemory(id);
+  });
   GARDEN = getGarden();
   notifyDataChange();
   return unique.length;
@@ -1626,7 +2164,11 @@ try {
     // Snapshot đã lưu là dữ liệu người dùng: không chèn lớp/học sinh mẫu mới
     // và không để mã học sinh mẫu mới chiếm mã từng cấp cho người dùng.
     for (const s of [...STUDENTS]) {
-      if (!CLASS_BY_ID[saved.studentClasses?.[s.id] ?? s.classId] || (demoDatasetVersion !== 2 && Number(studentNumber(s.id)) > 165)) removeStudentFromMemory(s.id);
+      if (
+        !CLASS_BY_ID[saved.studentClasses?.[s.id] ?? s.classId] ||
+        (demoDatasetVersion !== 2 && Number(studentNumber(s.id)) > 165)
+      )
+        removeStudentFromMemory(s.id);
     }
     if (demoDatasetVersion !== 2) lastStudentSequence = 165;
     if (
@@ -1694,7 +2236,11 @@ try {
 }
 for (const report of REPORT_LOG_SEED) {
   if (!report.recipients) continue;
-  report.recipients = report.recipients.filter((id) => STUDENT_BY_ID[id] && (demoDatasetVersion === 2 || Number(studentNumber(id)) <= 165));
+  report.recipients = report.recipients.filter(
+    (id) =>
+      STUDENT_BY_ID[id] &&
+      (demoDatasetVersion === 2 || Number(studentNumber(id)) <= 165),
+  );
   report.count = report.recipients.length;
 }
 GARDEN = getGarden();
