@@ -49,7 +49,7 @@
 </div>
 <div class="p-17">
 <template data-each="trees" data-as="t">
-<article style="border-radius: 16px; background: {{t.bg}}; border: 2px solid {{t.ring}}; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: start">
+<article style="border-radius: 16px; background: {{t.bg}}; border: 2px solid {{t.ring}}; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: stretch">
 <div class="p-18">
 <span style="flex: none; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: #FCFAF4; color: {{t.tagColor}}">{{t.status}}</span>
 <div role="status" aria-label="Lời nhắn của cây {{t.name}}" style="position: relative; flex: 1 1 0; max-width: 62%; box-sizing: border-box; padding: 10px 12px; border-radius: 18px; background: #FFFFFF; border: 2px solid {{t.bubbleBorder}}; font-size: 13px; line-height: 1.5; text-align: center">{{t.hello}}<span aria-hidden="true" style="position: absolute; left: 22px; bottom: -9px; width: 14px; height: 14px; background: #FFFFFF; border-right: 2px solid {{t.bubbleBorder}}; border-bottom: 2px solid {{t.bubbleBorder}}; transform: rotate(45deg) skew(8deg, 8deg)"></span></div>

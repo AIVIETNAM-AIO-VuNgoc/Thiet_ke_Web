@@ -15,6 +15,11 @@
     ['subtraction','Phép trừ có nhớ','Toán 3A','09/11','11/11',1111,'Đã chấm'],
   ].map(([id,name,cls,given,due,key,status])=>({id,name,cls,given,due,key,status}));
   const teachers = {'Toán 3A':'Cô Nguyễn Thu Lan','Tiếng Việt 3A':'Thầy Lê Quốc Bảo','Tiếng Anh 3C':'Cô Phạm Hà My','Khoa học 3A':'Thầy Đỗ Minh Khang'};
+  const topics = {
+    story:'Viết đoạn văn', multiply:'Phép nhân', school:'Đồ dùng học tập', leaves:'Thực vật',
+    bamboo:'Đọc hiểu', 'multiply-six':'Phép nhân', 'quiz-five':'Lớp học', autumn:'Chính tả',
+    'word-problems':'Giải toán có lời văn', family:'Gia đình', friend:'Đọc hiểu', subtraction:'Phép trừ',
+  };
   const choice=(prompt,options)=>({type:'choice',label:'Trắc nghiệm',prompt,options});
   const tf=prompt=>({type:'boolean',label:'Đúng / Sai',prompt,options:['Đúng','Sai']});
   const short=prompt=>({type:'short',label:'Trả lời ngắn · Điền vào chỗ trống',prompt});
@@ -29,7 +34,7 @@
     if(!item)return null;
     const subject=item.cls.replace(/ 3[AC]$/,'');
     const bank=subject==='Tiếng Anh'?'english':subject==='Khoa học'?'science':subject==='Tiếng Việt'?'vietnamese':'math';
-    return {...item,subject,teacher:teachers[item.cls],durationMinutes:20,questions:banks[bank],description:`Hoàn thành các câu hỏi trong bài “${item.name}”. Đọc kỹ yêu cầu của từng câu trước khi trả lời.`};
+    return {...item,subject,topic:topics[item.id],dueAt:new Date(2026,Math.floor(item.key/100)-1,item.key%100,23,59,59,999).getTime(),teacher:teachers[item.cls],durationMinutes:20,questions:banks[bank],description:`Hoàn thành các câu hỏi trong bài “${item.name}”. Đọc kỹ yêu cầu của từng câu trước khi trả lời.`};
   }
   function storageKey(id) {return `learnova.attempt:${Learnova.studentProfile().user||'minhanh.3a'}:${id}`;}
   function load(id) {
