@@ -1,16 +1,150 @@
 import {
   ASSIGNMENTS,
+  QUESTIONS,
   SUBJECTS,
   subjectName,
   classLabel,
   fmtDate,
+  escapeHTML as esc,
 } from "../../assets/js/data.js";
 import { mountAssignmentFlows, hydrateAssignmentsExt } from "./flows.js";
 import { getDefaultFilters } from "../../assets/js/prefs.js";
-import { esc } from "../../assets/js/learning.js";
 
 const PER_PAGE = 8;
 const ASG_SESSION_KEY = "learnova.asg.filters";
+const TAX_KEY = "learnova.qb.tax.v1";
+
+function readCustomTopics() {
+  try {
+    const data = JSON.parse(localStorage.getItem(TAX_KEY) || "null");
+    return Array.isArray(data?.topics) ? data.topics : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomTopic(topic) {
+  const clean = String(topic || "").trim();
+  if (!clean) return;
+  try {
+    const data = JSON.parse(
+      localStorage.getItem(TAX_KEY) || '{"topics":[],"tags":[]}',
+    );
+    const topics = Array.isArray(data?.topics) ? data.topics : [];
+    if (!topics.includes(clean)) {
+      localStorage.setItem(
+        TAX_KEY,
+        JSON.stringify({ ...data, topics: [...topics, clean] }),
+      );
+    }
+  } catch {}
+}
+
+function normalizeDialogSurfaceColors() {
+  document.querySelectorAll("dialog, .modal").forEach((dlg) => {
+    dlg.querySelectorAll("*").forEach((el) => {
+      if (
+        el.classList.contains("is-active") ||
+        el.classList.contains("btn-primary")
+      ) {
+        return;
+      }
+      const bg = getComputedStyle(el).backgroundColor;
+      const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(bg);
+      if (!m) return;
+      const r = Number(m[1]);
+      const g = Number(m[2]);
+      const b = Number(m[3]);
+      if (b > r && r > 210 && g > 215 && b > 225) {
+        el.style.setProperty(
+          "background-color",
+          "var(--color-surface, #fff)",
+          "important",
+        );
+      }
+    });
+  });
+}
+
+function enhanceDialogTopicField(topicInput) {
+  if (!topicInput || topicInput.dataset.topicEnhanced === "1") return;
+  topicInput.dataset.topicEnhanced = "1";
+
+  const container =
+    topicInput.closest("form, dialog, .modal, .dialog-body") || document;
+  const subjectSel = [...container.querySelectorAll("select")].find((sel) =>
+    [...sel.options].some(
+      (o) => o.value === "toan" || o.value === "van" || o.value === "anh",
+    ),
+  );
+
+  const topicSel = document.createElement("select");
+  topicSel.className = "select asg-topic-select";
+  topicInput.classList.add("asg-topic-custom");
+  topicInput.parentNode.insertBefore(topicSel, topicInput);
+
+  function syncInputValue(val) {
+    topicInput.value = val;
+    topicInput.dispatchEvent(new Event("input", { bubbles: true }));
+    topicInput.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function refreshOptions(keepCurrent = true) {
+    const sub = subjectSel?.value || "";
+    const currentVal = keepCurrent ? topicInput.value.trim() : "";
+    const topicSet = new Set(readCustomTopics());
+
+    QUESTIONS.forEach((q) => {
+      if ((!sub || q.subject === sub) && q.topic) {
+        topicSet.add(q.topic);
+      }
+    });
+    if (currentVal) topicSet.add(currentVal);
+
+    const topics = [...topicSet].sort((a, b) => a.localeCompare(b, "vi"));
+    topicSel.innerHTML =
+      `<option value="">-- Chọn chủ đề --</option>` +
+      topics
+        .map(
+          (t) =>
+            `<option value="${esc(t)}" ${t === currentVal ? "selected" : ""}>${esc(t)}</option>`,
+        )
+        .join("") +
+      `<option value="__new__">+ Nhập chủ đề mới...</option>`;
+
+    if (currentVal && topics.includes(currentVal)) {
+      topicSel.value = currentVal;
+      topicInput.hidden = true;
+    } else if (topicSel.value === "__new__") {
+      topicInput.hidden = false;
+    } else {
+      topicSel.value = "";
+      topicInput.hidden = true;
+      if (!keepCurrent) syncInputValue("");
+    }
+  }
+
+  refreshOptions(true);
+
+  subjectSel?.addEventListener("change", () => refreshOptions(false));
+
+  topicSel.addEventListener("change", () => {
+    if (topicSel.value === "__new__") {
+      topicInput.hidden = false;
+      syncInputValue("");
+      topicInput.focus();
+    } else {
+      topicInput.hidden = true;
+      syncInputValue(topicSel.value);
+    }
+  });
+
+  topicInput.addEventListener("blur", () => {
+    if (topicSel.value === "__new__" && topicInput.value.trim()) {
+      saveCustomTopic(topicInput.value.trim());
+    }
+  });
+}
 
 export function init(root) {
   hydrateAssignmentsExt();
@@ -48,6 +182,23 @@ export function init(root) {
   $("#asg-subject").value = preset ? sessionState.subject || "" : subject;
   if (sessionState.kind) $("#asg-kind").value = sessionState.kind;
   if (sessionState.sort) $("#asg-sort").value = sessionState.sort;
+
+  const enhanceModalUI = () => {
+    document
+      .querySelectorAll(
+        'dialog input[placeholder*="chủ đề" i], .modal input[placeholder*="chủ đề" i], dialog input[name="topic"], .modal input[name="topic"]',
+      )
+      .forEach((inp) => enhanceDialogTopicField(inp));
+    normalizeDialogSurfaceColors();
+  };
+  const modalObserver = new MutationObserver(enhanceModalUI);
+  modalObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["class", "style", "open"],
+  });
+  enhanceModalUI();
 
   function saveSession() {
     try {
@@ -170,7 +321,7 @@ export function init(root) {
     saveSession();
   }
 
-  $("#asg-toggle-assign").addEventListener("click", () => {
+  $("#asg-toggle-assign")?.addEventListener("click", () => {
     selectMode = !selectMode;
     if (!selectMode) checkedIds.clear();
     render();
@@ -244,5 +395,8 @@ export function init(root) {
     },
   });
   render();
-  return cleanup;
+  return () => {
+    modalObserver.disconnect();
+    if (typeof cleanup === "function") cleanup();
+  };
 }
