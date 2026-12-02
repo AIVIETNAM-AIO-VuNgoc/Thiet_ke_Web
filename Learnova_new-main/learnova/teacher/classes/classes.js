@@ -1,3 +1,4 @@
+import { showClassShare } from "./class-share.js";
 import { CLASSES, CLASS_BY_ID, CLASS_STATUSES, ASSIGNMENTS, SUBJECTS, studentsOf, parentLinkStats, fmtDate, DEMO_NOW, toDate, STUDENTS, createClass, updateClass, deleteClass, setClassStatus, copyClassFields } from "../../assets/js/data.js";
 import { classView } from "./classes-view.js";
 import { wirePopover } from "../../assets/js/list-popover.js";
@@ -8,6 +9,7 @@ const percent = (linked, total) => total ? Math.round(linked / total * 100) : 0;
 export function init(root) {
   const $ = (s) => root.querySelector(s);
   const dlg = $("#cl-dialog"), form = $("#cl-form");
+  root.addEventListener("click", event => { const button=event.target.closest("[data-share]"); if(button)showClassShare(button.dataset.share); });
   let editingId = null;
   let copying = false;
   let deletingId = null;
@@ -41,7 +43,7 @@ export function init(root) {
         <td><select class="select cl-status" data-status="${esc(c.id)}" aria-label="Trạng thái ${esc(c.name)}">${CLASS_STATUSES.map((s) => `<option ${s === c.status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
         <td>${a ? `Giao bài: ${esc(a.title)}<small>${fmtDate(a.created)}</small>` : "—"}</td>
         <td><div class="cl-actions"><button class="btn btn-sm" data-detail="${esc(c.id)}">Chi tiết</button><button type="button" class="btn btn-sm cl-more" data-menu="${esc(c.id)}" aria-haspopup="menu" aria-expanded="false" aria-controls="cl-menu-${esc(c.id)}" aria-label="Thao tác cho ${esc(c.name)}">⋯</button>
-          <div class="cl-menu" id="cl-menu-${esc(c.id)}" popover="auto" role="menu" aria-label="Thao tác cho ${esc(c.name)}"><button type="button" role="menuitem" data-edit="${esc(c.id)}">Sửa lớp</button><button type="button" role="menuitem" data-copy="${esc(c.id)}">Nhân bản lớp</button><button type="button" role="menuitem" class="cl-danger" data-delete="${esc(c.id)}">Xóa lớp</button></div>
+          <div class="cl-menu" id="cl-menu-${esc(c.id)}" popover="auto" role="menu" aria-label="Thao tác cho ${esc(c.name)}"><button type="button" role="menuitem" data-share="${esc(c.id)}">Chia sẻ lớp</button><button type="button" role="menuitem" data-edit="${esc(c.id)}">Sửa lớp</button><button type="button" role="menuitem" data-copy="${esc(c.id)}">Nhân bản lớp</button><button type="button" role="menuitem" class="cl-danger" data-delete="${esc(c.id)}">Xóa lớp</button></div>
         </div></td></tr>`;
     }).join("") || `<tr><td colspan="7" class="muted" style="text-align:center;padding:32px">Không có lớp phù hợp.</td></tr>`;
     root.querySelectorAll("[data-menu]").forEach((trigger) => wirePopover(trigger, document.getElementById(trigger.getAttribute("aria-controls"))));
@@ -100,6 +102,7 @@ export function init(root) {
       $("#cl-status").value = c.status;
       page = Math.floor(CLASSES.filter((x) => x.status === c.status).findIndex((x) => x.id === c.id) / perPage) + 1;
       render(); dlg.close(); window.Learnova.toast(editingId ? `Đã cập nhật lớp ${c.name}.` : copying ? `Đã nhân bản lớp thành ${c.name}.` : `Đã thêm lớp ${c.name}.`);
+      if (!editingId) showClassShare(c.id);
     } catch (err) { error.textContent = err.message; error.hidden = false; }
   });
   function openDelete(id) {
@@ -143,5 +146,6 @@ export function init(root) {
     location.hash = "#/students";
   });
   render();
-  return () => { if (dlg.open) dlg.close(); if (deleteDlg.open) deleteDlg.close(); };
+  document.addEventListener("learnova:data", render);
+  return () => { document.removeEventListener("learnova:data", render); if (dlg.open) dlg.close(); if (deleteDlg.open) deleteDlg.close(); };
 }

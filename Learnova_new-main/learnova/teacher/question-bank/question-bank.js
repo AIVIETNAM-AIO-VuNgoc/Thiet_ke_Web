@@ -1,3 +1,4 @@
+import { downloadSampleWordFile, extractTextFromWordFile, parseQuestionsFromText } from "../../assets/js/question-word.js";
 import {
   QUESTIONS,
   SUBJECTS,
@@ -34,155 +35,6 @@ function writeJSON(key, val) {
   try {
     localStorage.setItem(key, JSON.stringify(val));
   } catch {}
-}
-
-function downloadSampleWordFile() {
-  const htmlContent = `<!DOCTYPE html>
-<html lang="vi">
-<head><meta charset="utf-8"><title>Mẫu câu hỏi Learnova</title></head>
-<body>
-  <p><b>Câu 1:</b> Kết quả của phép tính 15 + 27 là bao nhiêu?</p>
-  <p>A. 32</p>
-  <p>B. 42</p>
-  <p>C. 52</p>
-  <p>D. 41</p>
-  <p><b>Đáp án:</b> B</p>
-  <p><b>Lời giải:</b> Ta có 15 + 27 = 42.</p>
-</body>
-</html>`;
-  const blob = new Blob(["\ufeff", htmlContent], {
-    type: "application/msword;charset=utf-8",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "mau_cau_hoi_learnova.doc";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
-
-async function extractTextFromWordFile(file) {
-  const name = (file?.name || "").toLowerCase();
-  if (name.endsWith(".docx")) {
-    try {
-      const buf = await file.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      const view = new DataView(buf);
-      const decoder = new TextDecoder("utf-8");
-      let offset = 0;
-
-      while (offset + 30 < bytes.length) {
-        if (view.getUint32(offset, true) !== 0x04034b50) break;
-        const method = view.getUint16(offset + 8, true);
-        const compSize = view.getUint32(offset + 18, true);
-        const nameLen = view.getUint16(offset + 26, true);
-        const extraLen = view.getUint16(offset + 28, true);
-        const entryName = decoder.decode(
-          bytes.slice(offset + 30, offset + 30 + nameLen),
-        );
-        const dataStart = offset + 30 + nameLen + extraLen;
-        const dataEnd = dataStart + compSize;
-
-        if (entryName === "word/document.xml" && compSize > 0) {
-          const slice = bytes.slice(dataStart, dataEnd);
-          let xmlText = "";
-          if (method === 0) {
-            xmlText = decoder.decode(slice);
-          } else if (
-            method === 8 &&
-            typeof DecompressionStream !== "undefined"
-          ) {
-            const ds = new DecompressionStream("deflate-raw");
-            const writer = ds.writable.getWriter();
-            writer.write(slice);
-            writer.close();
-            const outBuf = await new Response(ds.readable).arrayBuffer();
-            xmlText = decoder.decode(outBuf);
-          }
-          if (xmlText) {
-            const doc = new DOMParser().parseFromString(xmlText, "text/xml");
-            const paras = [...doc.getElementsByTagName("w:p")];
-            return paras
-              .map((p) =>
-                [...p.getElementsByTagName("w:t")]
-                  .map((t) => t.textContent)
-                  .join(""),
-              )
-              .filter(Boolean)
-              .join("\n");
-          }
-        }
-        offset = dataEnd;
-      }
-    } catch {}
-  }
-
-  const rawText = await file.text();
-  if (rawText.includes("<html") || rawText.includes("<p")) {
-    const doc = new DOMParser().parseFromString(rawText, "text/html");
-    return doc.body?.innerText || doc.body?.textContent || rawText;
-  }
-  return rawText;
-}
-
-function parseSingleQuestionFromText(text) {
-  const lines = String(text || "")
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (!lines.length) return null;
-
-  let qLines = [];
-  const options = ["", "", "", ""];
-  let hasAnyOption = false;
-  let correctIdx = 0;
-  let textAnswer = "";
-  let explanation = "";
-
-  for (const line of lines) {
-    const optMatch = line.match(/^([A-Da-d])[.):\-]\s*(.+)$/);
-    if (optMatch) {
-      const idx = optMatch[1].toUpperCase().charCodeAt(0) - 65;
-      if (idx >= 0 && idx < 4) {
-        options[idx] = optMatch[2].trim();
-        hasAnyOption = true;
-      }
-      continue;
-    }
-
-    const ansMatch = line.match(/^(?:Đáp án|Dap an)\s*[:\-]\s*(.+)$/i);
-    if (ansMatch) {
-      const val = ansMatch[1].trim();
-      if (/^[A-Da-d]\b/.test(val)) {
-        correctIdx = val.toUpperCase().charCodeAt(0) - 65;
-      } else {
-        textAnswer = val;
-      }
-      continue;
-    }
-
-    const expMatch = line.match(
-      /^(?:Lời giải|Loi giai|Hướng dẫn)\s*[:\-]\s*(.+)$/i,
-    );
-    if (expMatch) {
-      explanation = expMatch[1].trim();
-      continue;
-    }
-
-    const cleanedQ = line.replace(/^Câu\s*\d+\s*[:.)\-]\s*/i, "").trim();
-    if (cleanedQ) qLines.push(cleanedQ);
-  }
-
-  return {
-    q: qLines.join(" ").trim(),
-    type: hasAnyOption ? "Trắc nghiệm 1 đáp án" : "Điền đáp án",
-    options,
-    correct: correctIdx,
-    answer: textAnswer,
-    explanation,
-  };
 }
 
 export function init(root) {
@@ -759,7 +611,7 @@ export function init(root) {
               </div>
               <input type="file" class="qb-file-input" id="qb-dlg-word-file" accept=".doc,.docx,.txt" />
               <div class="qb-subcard-hint" id="qb-dlg-word-status">
-                Hệ thống tự động trích xuất câu hỏi, phương án A/B/C/D và đáp án từ file Word.
+                File mẫu gồm trắc nghiệm, đúng/sai, điền đáp án và tự luận. Nhập file rồi chọn câu để xem lại trước khi lưu.
               </div>
             </div>
 
@@ -1020,44 +872,63 @@ export function init(root) {
       .querySelector("#qb-dlg-sample-doc")
       .addEventListener("click", downloadSampleWordFile);
 
+    let wordImportVersion = 0;
     dlg
       .querySelector("#qb-dlg-word-file")
       .addEventListener("change", async (e) => {
+        const version = ++wordImportVersion;
+        dlg.querySelector("#qb-word-picker")?.remove();
         const file = e.target.files?.[0];
         if (!file) return;
         const statusEl = dlg.querySelector("#qb-dlg-word-status");
         try {
           const text = await extractTextFromWordFile(file);
-          const parsed = parseSingleQuestionFromText(text);
-          if (!parsed || !parsed.q) {
-            statusEl.textContent =
-              "Không đọc được nội dung câu hỏi từ file này. Hãy thử dùng file mẫu.";
-            return;
-          }
-          qInput.value = parsed.q;
-          typeSel.value = parsed.type;
-          typeSel.dispatchEvent(new Event("change"));
+          if (version !== wordImportVersion || !dlg.isConnected) return;
+          const questions = parseQuestionsFromText(text);
+          const applyQuestion = (parsed) => {
+            if (!parsed || !parsed.q) {
+              statusEl.textContent =
+                "Không đọc được nội dung câu hỏi từ file này. Hãy thử dùng file mẫu.";
+              return;
+            }
+            qInput.value = parsed.q;
+            typeSel.value = parsed.type;
+            typeSel.dispatchEvent(new Event("change"));
 
-          if (parsed.type === "Trắc nghiệm 1 đáp án") {
-            const optInputs = [...dlg.querySelectorAll("[data-opt-idx]")];
-            parsed.options.forEach((val, idx) => {
-              if (optInputs[idx]) optInputs[idx].value = val;
-            });
-            const radio = dlg.querySelector(
-              `input[name="correct"][value="${parsed.correct}"]`,
-            );
-            if (radio) radio.checked = true;
-          } else {
-            ansInput.value = parsed.answer || "";
-          }
-          if (parsed.explanation) expInput.value = parsed.explanation;
+            if (parsed.type === "Trắc nghiệm 1 đáp án") {
+              const optInputs = [...dlg.querySelectorAll("[data-opt-idx]")];
+              parsed.options.forEach((val, idx) => {
+                if (optInputs[idx]) optInputs[idx].value = val;
+              });
+              const radio = dlg.querySelector(
+                `input[name="correct"][value="${parsed.correct}"]`,
+              );
+              if (radio) radio.checked = true;
+            } else if (parsed.type === "Đúng / Sai") {
+              const radio = [...dlg.querySelectorAll('input[name="tf_correct"]')].find(r => r.value === parsed.answer);
+              if (radio) radio.checked = true;
+            } else {
+              ansInput.value = parsed.answer || "";
+            }
+            expInput.value = parsed.explanation || "";
 
-          statusEl.textContent = `Đã trích xuất nội dung từ "${file.name}".`;
-          statusEl.style.color = "var(--color-primary-dark)";
-          updateLivePreview();
-        } catch {
-          statusEl.textContent =
-            "Không thể đọc file Word này. Vui lòng kiểm tra lại định dạng.";
+            statusEl.textContent = `Đã trích xuất nội dung từ "${file.name}".`;
+            statusEl.style.color = "var(--color-primary-dark)";
+            updateLivePreview();
+          };
+          dlg.querySelector("#qb-word-picker")?.remove();
+          const picker = document.createElement("select");
+          picker.id = "qb-word-picker";
+          picker.className = "select";
+          picker.setAttribute("aria-label", "Chọn câu hỏi đã nhập từ Word");
+          questions.forEach((q, i) => picker.add(new Option(`Câu ${i + 1} · ${q.type} · ${q.q.slice(0, 60)}`, String(i))));
+          picker.addEventListener("change", () => applyQuestion(questions[Number(picker.value)]));
+          statusEl.after(picker);
+          applyQuestion(questions[0]);
+        } catch (error) {
+          if (version !== wordImportVersion || !dlg.isConnected) return;
+          statusEl.textContent = error.message || "Không thể đọc file Word này. Vui lòng kiểm tra lại định dạng.";
+          statusEl.style.color = "var(--color-danger, #a33)";
         }
       });
 

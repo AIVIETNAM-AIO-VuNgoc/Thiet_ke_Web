@@ -1,3 +1,5 @@
+import { initInvitations } from "./student-invitations.js";
+import { sendInvitations } from "../../assets/js/enrollment.js";
 import {
   approvedComment,
   approveComment,
@@ -50,6 +52,7 @@ export function init(root) {
   let page = 1,
     current = null;
   const $ = (s) => root.querySelector(s);
+  const invitations = initInvitations(root);
   const dlg = $("#st-dialog");
   const addDlg = $("#st-add-dialog"),
     addForm = $("#st-add-form");
@@ -157,7 +160,7 @@ export function init(root) {
     return inClass().filter(
       (s) =>
         (!l || s.link === l) &&
-        `${s.name} ${s.id} ${s.parent?.name ?? ""} ${s.parent?.phone ?? ""}`
+        `${s.name} ${s.id} ${s.email ?? ""} ${s.parent?.name ?? ""} ${s.parent?.phone ?? ""}`
           .toLowerCase()
           .includes(q),
     );
@@ -166,7 +169,7 @@ export function init(root) {
     const links = parentLinkStats(list),
       f = list.filter((s) => s.gender === "Nữ").length;
     $("#st-stats").innerHTML = [
-      ["Tổng học sinh", list.length, `${f} nữ · ${list.length - f} nam`],
+      ["Tổng học sinh", list.length, `${f} nữ · ${list.filter(s => s.gender === "Nam").length} nam${list.some(s => !s.gender) ? ` · ${list.filter(s => !s.gender).length} chưa cập nhật` : ""}`],
       [
         "Đang hoạt động",
         list.filter((s) => s.status === "Hoạt động").length,
@@ -204,11 +207,11 @@ export function init(root) {
         .map(
           (s) => `<tr>
       ${bulkMode ? `<td><input type="checkbox" data-select-student="${esc(s.id)}" aria-label="Chọn ${esc(s.name)}" ${selected.has(s.id) ? "checked" : ""} ${eligible(s) ? "" : 'disabled title="Học sinh chưa liên kết phụ huynh"'} /></td>` : ""}
-      <td class="st-student-name">${esc(s.name)}<small>${s.gender}</small></td><td class="muted-cell st-code">${esc(s.id)}</td><td class="muted-cell st-dob">${fmtDate(s.dob)}</td>
+      <td class="st-student-name">${esc(s.name)}<small>${esc(s.gender || s.email || "Chưa cập nhật")}</small></td><td class="muted-cell st-code">${esc(s.id)}</td><td class="muted-cell st-dob">${s.dob ? fmtDate(s.dob) : "—"}</td>
       <td>${s.parent ? `${esc(s.parent.name)}<small>${esc(s.parent.phone)}</small>` : '<span class="muted-cell">Chưa có thông tin phụ huynh</span>'}</td>
       <td><span class="badge ${LINK_CLASS[s.link]}">${LINK_LABEL[s.link]}</span></td>
       <td><div class="st-actions"><button class="btn btn-sm" data-detail="${esc(s.id)}">Chi tiết</button><button type="button" class="btn btn-sm st-more" data-menu="${esc(s.id)}" aria-haspopup="menu" aria-expanded="false" aria-controls="st-menu-${esc(s.id)}" aria-label="Thao tác cho ${esc(s.name)}">⋯</button>
-        <div class="st-menu" id="st-menu-${esc(s.id)}" popover="auto" role="menu" aria-label="Thao tác cho ${esc(s.name)}"><button type="button" role="menuitem" data-edit="${esc(s.id)}">Sửa học sinh</button><button type="button" role="menuitem" data-copy="${esc(s.id)}">Nhân bản học sinh</button><button type="button" role="menuitem" data-move="${esc(s.id)}">Di chuyển học sinh</button><button type="button" role="menuitem" data-history="${esc(s.id)}">Lịch sử gửi báo cáo cho phụ huynh</button><button type="button" role="menuitem" class="st-danger" data-delete="${esc(s.id)}">Xóa học sinh</button></div></div></td></tr>`,
+        <div class="st-menu" id="st-menu-${esc(s.id)}" popover="auto" role="menu" aria-label="Thao tác cho ${esc(s.name)}"><button type="button" role="menuitem" data-edit="${esc(s.id)}">Sửa học sinh</button><button type="button" role="menuitem" data-copy="${esc(s.id)}">Mời học sinh khác</button><button type="button" role="menuitem" data-move="${esc(s.id)}">Di chuyển học sinh</button><button type="button" role="menuitem" data-history="${esc(s.id)}">Lịch sử gửi báo cáo cho phụ huynh</button><button type="button" role="menuitem" class="st-danger" data-delete="${esc(s.id)}">Xóa học sinh</button></div></div></td></tr>`,
         )
         .join("") ||
       `<tr><td colspan="${bulkMode ? 7 : 6}" class="muted" style="text-align:center;padding:32px">Không tìm thấy học sinh.</td></tr>`;
@@ -358,7 +361,7 @@ export function init(root) {
     }
     const copy = e.target.closest("[data-copy]");
     if (copy) {
-      openStudentForm(copy.dataset.copy, true);
+      invitations.open();
       return;
     }
     const del = e.target.closest("[data-delete]");
@@ -462,7 +465,7 @@ export function init(root) {
     $("#sa-error").hidden = true;
     addDlg.showModal();
   }
-  $("#st-add").addEventListener("click", () => openStudentForm());
+  $("#st-add").addEventListener("click", () => invitations.open());
   $("#sa-has-parent").addEventListener("change", (e) => {
     $("#sa-parent-fields").hidden = !e.target.checked;
     $("#sa-parent-fields").disabled = !e.target.checked;
@@ -553,7 +556,7 @@ export function init(root) {
     importDlg.showModal();
   });
   $("#st-template").addEventListener("click", async () => {
-    try { (await import("./student-import.js")).downloadStudentTemplate(); }
+    try { (await import("./invitation-import.js")).downloadStudentTemplate(); }
     catch { window.Learnova.toast("Không tạo được mẫu Excel. Vui lòng thử lại."); }
   });
   $("#st-import-file").addEventListener("change", async (e) => {
@@ -563,7 +566,7 @@ export function init(root) {
     if (!file) return;
     try {
       if (file.size > 5 * 1024 * 1024) throw new Error("File không được lớn hơn 5 MB.");
-      const { readStudentWorkbook } = await import("./student-import.js");
+      const { readStudentWorkbook } = await import("./invitation-import.js");
       const result = readStudentWorkbook(await file.arrayBuffer(), file.name);
       if (version !== importVersion || !importDlg.open) return;
       if (result.errors.length) {
@@ -572,8 +575,8 @@ export function init(root) {
         $("#st-import-status").textContent = `Có ${result.errors.length} lỗi. Chưa thêm học sinh nào; sửa file rồi chọn lại.`; return;
       }
       importing = result.students;
-      $("#st-import-status").textContent = `${importing.length} học sinh hợp lệ. Kiểm tra bản xem trước rồi xác nhận nhập.`;
-      $("#st-import-preview").innerHTML = `<table class="table"><thead><tr><th>Học sinh</th><th>Lớp</th><th>Ngày sinh</th><th>Phụ huynh</th></tr></thead><tbody>${importing.slice(0, 20).map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(CLASS_BY_ID[s.classId].name)}</td><td>${fmtDate(s.dob)}</td><td>${esc(s.parent?.name ?? "Chưa có")}</td></tr>`).join("")}</tbody></table>${importing.length > 20 ? '<p>Hiển thị 20 dòng đầu.</p>' : ""}`;
+      $("#st-import-status").textContent = `${importing.length} lời mời hợp lệ. Kiểm tra rồi xác nhận gửi.`;
+      $("#st-import-preview").innerHTML = `<table class="table"><thead><tr><th>Học sinh</th><th>Email</th><th>Lớp</th></tr></thead><tbody>${importing.slice(0,20).map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.email)}</td><td>${esc(CLASS_BY_ID[s.classId].name)}</td></tr>`).join("")}</tbody></table>`;
       $("#st-import-preview").hidden = false; $("#st-import-confirm").disabled = false;
     } catch (err) {
       if (version !== importVersion || !importDlg.open) return;
@@ -584,15 +587,19 @@ export function init(root) {
   $("#st-import-confirm").addEventListener("click", () => {
     $("#st-import-confirm").disabled = true;
     try {
-      const added = createStudents(importing); importing = []; importVersion++;
+      const added = sendInvitations(importing); importing = []; importVersion++;
       selected.clear(); fillClasses(added[0].classId); $("#st-search").value = ""; $("#st-link").value = ""; page = 1; render(); importDlg.close();
-      window.Learnova.toast(`Đã nhập thành công ${added.length} học sinh từ Excel.`);
+      window.Learnova.toast(`Đã gửi ${added.length} lời mời. Chờ học sinh chấp nhận.`);
     } catch (err) { $("#st-import-errors").textContent = err.message; $("#st-import-errors").hidden = false; }
   });
   for (const modal of [importDlg, moveDlg, historyDlg, reportDlg]) modal.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) modal.close(); });
   importDlg.addEventListener("close", () => { importVersion++; importing = []; });
   render();
+  const onEnrollmentData = () => { fillClasses($("#st-class").value); render(); };
+  document.addEventListener("learnova:data", onEnrollmentData);
   return () => {
+    document.removeEventListener("learnova:data", onEnrollmentData);
+    invitations.destroy();
     if (dlg.open) dlg.close();
     if (addDlg.open) addDlg.close();
     if (deleteDlg.open) deleteDlg.close();

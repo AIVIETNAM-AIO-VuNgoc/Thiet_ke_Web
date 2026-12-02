@@ -92,7 +92,13 @@ export function init(root) {
   if (student) {
     $("#pf-role option").textContent = "Học sinh";
     $('label[for="pf-school"]').textContent = "Trường học";
-    $('label[for="pf-subjects"]').textContent = "Môn học";
+    $('label[for="pf-subjects"]').textContent = "Lớp đang tham gia";
+    $('label[for="pf-phone"]').textContent = "Số điện thoại";
+    $("#pf-phone").required = false;
+    $("#pf-phone").removeAttribute("aria-required");
+    $("#pf-email").readOnly = true;
+    $('label[for="pf-email"]').textContent = "Email đăng nhập";
+    $("#pf-plan-text").closest(".card").hidden = true;
   }
 
   /* ---------- Dữ liệu: mặc định từ ACCOUNT, ghi đè bằng bản đã lưu ---------- */
@@ -104,8 +110,10 @@ export function init(root) {
     school: ACCOUNT.school,
     addr: ACCOUNT.address ?? "",
     avatar: "",
+    ...(student ? {name:student.name, email:student.email, dob:"", phone:"", school:"", addr:"", ...window.Learnova?.studentProfile?.()} : {}),
     ...readProfile(),
   };
+  if (student) profile.email = student.email;
 
   const avatarEl = $("#pf-avatar");
   function renderAvatar(src = profile.avatar, pending = false) {
@@ -129,7 +137,7 @@ export function init(root) {
     $("#pf-email").value = profile.email;
     $("#pf-school").value = profile.school;
     $("#pf-addr").value = profile.addr;
-    $("#pf-subjects").value = SUBJECTS.map((s) => s.name).join(", ");
+    $("#pf-subjects").value = student ? (window.Learnova?.enrollment?.().joinedClasses().map(c=>c.name).join(", ") || (student.isDemo ? "Toán 3A, Tiếng Việt 3A, Tiếng Anh 3C, Khoa học 3A" : "Chưa tham gia lớp")) : SUBJECTS.map((s) => s.name).join(", ");
     renderAvatar();
   }
   fillForm();
@@ -141,7 +149,7 @@ export function init(root) {
 
   const announce = () => {
     const { name, email, phone, school } = profile;
-    Object.assign(ACCOUNT, {
+    if (!student) Object.assign(ACCOUNT, {
       name,
       email,
       phone,
@@ -255,9 +263,9 @@ export function init(root) {
 
     // 1) Kiểm tra thông tin hồ sơ
     if (!f.name) return showError("Vui lòng nhập họ và tên.", $("#pf-name"));
-    if (!f.phone)
+    if (!student && !f.phone)
       return showError("Vui lòng nhập số điện thoại.", $("#pf-phone"));
-    if (!/^\+?\d{9,12}$/.test(f.phone.replace(/[\s.\-()]/g, "")))
+    if (f.phone && !/^\+?\d{9,12}$/.test(f.phone.replace(/[\s.\-()]/g, "")))
       return showError(
         "Số điện thoại không hợp lệ (9–12 chữ số).",
         $("#pf-phone"),
@@ -273,6 +281,14 @@ export function init(root) {
 
     // 2) Kiểm tra mật khẩu (chỉ khi người dùng nhập vào ô mật khẩu)
     const changingPassword = !!(oldPw || newPw);
+    if (student) f.email = student.email;
+    if (student && changingPassword) {
+      if (!/\p{L}/u.test(newPw) || !/[0-9]/.test(newPw) || !/[^\p{L}\p{N}\s]/u.test(newPw))
+        return showError("Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ, số và ký tự đặc biệt.", $("#pf-new"));
+      const confirmation = $("#pf-confirm");
+      if (confirmation && confirmation.value !== newPw)
+        return showError("Xác nhận mật khẩu mới chưa khớp.", confirmation);
+    }
     if (changingPassword) {
       if (!oldPw)
         return showError("Nhập mật khẩu cũ để đổi mật khẩu mới.", $("#pf-old"));
@@ -291,6 +307,7 @@ export function init(root) {
         return showError(result.message, $(`#pf-${result.field}`));
       $("#pf-old").value = "";
       $("#pf-new").value = "";
+      if (student && $("#pf-confirm")) $("#pf-confirm").value = "";
     }
 
     // 4) Lưu hồ sơ

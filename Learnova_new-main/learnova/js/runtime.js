@@ -8,7 +8,12 @@
 (function (global) {
   'use strict';
   var authUrl = new URL('../assets/js/auth.js', document.currentScript.src).href;
-  var auth = null, studentSession = null;
+  var auth = null, enrollment = null, preferences = null, studentSession = null, toastTimer = null;
+  var enrollmentUrl = new URL('../assets/js/enrollment.js', document.currentScript.src).href;
+  var preferencesUrl = new URL('../assets/js/student-settings.js', document.currentScript.src).href;
+  var joinUrl = new URL('../student/join/join.html', document.currentScript.src).href;
+  var joinToken = location.pathname.endsWith('/join/join.html') ? new URLSearchParams(location.search).get('token') : null;
+  if(joinToken)try{sessionStorage.setItem('learnova.pendingJoin',joinToken);}catch{}
   var HTML_NS = 'http://www.w3.org/1999/xhtml';
   var HOLE = /\{\{\s*([^}]+?)\s*\}\}/g;
   var WHOLE = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/;
@@ -16,7 +21,7 @@
   var PAGES = {
     Main: 'overview', Classes: 'classes', ClassDetail: 'class-detail', Assignments: 'assignments',
     DoAssignment: 'do-assignment', Results: 'results', Analytics: 'analytics',
-    Notifications: 'notifications', Profile: 'profile', Review: 'result-detail'
+    Notifications: 'notifications', Profile: 'profile', Settings: 'settings', Review: 'result-detail'
   };
   var registry = {}, store = {}, rootInst = null, host = null, queued = false, booted = false;
 
@@ -146,7 +151,7 @@
     var i, a;
     for (i = o.attributes.length - 1; i >= 0; i--) if (!n.hasAttribute(o.attributes[i].name)) o.removeAttribute(o.attributes[i].name);
     for (i = 0; i < n.attributes.length; i++) { a = n.attributes[i]; if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); }
-    patchChildren(o, Array.prototype.slice.call(n.childNodes));
+    if (!o.hasAttribute('data-external')) patchChildren(o, Array.prototype.slice.call(n.childNodes));
     o.__h = n.__h; bindHandlers(o);
     if (n.__p && 'value' in n.__p && o.value !== n.__p.value) o.value = n.__p.value;
     if (o.localName === 'input' && /^(checkbox|radio)$/.test(o.type)) o.checked = n.hasAttribute('checked');
@@ -173,11 +178,20 @@
     DCLogic: DCLogic,
     pageUrl: function (name) { var s = PAGES[name]; return '../' + s + '/' + s + '.html'; },
     studentStorageKey: function (part) { return 'learnova.student.'+part+':'+(studentSession?.email||'anonymous'); },
+    isDemo: function () { return !!studentSession?.isDemo; },
+    enrollment: function () { return enrollment; },
+    settings: function () { return preferences; },
+    toast: function (message) {
+      var el=document.getElementById('student-toast');
+      if(!el){el=document.createElement('div');el.id='student-toast';el.setAttribute('role','status');el.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;max-width:calc(100% - 32px);padding:14px 20px;border-radius:12px;background:#215c42;color:white;box-shadow:0 4px 16px #0002';document.body.append(el);}
+      el.textContent=message;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.hidden=true;},4000);
+    },
     studentProfile: function () {
       var base = {name:studentSession?.name||'Học sinh',email:studentSession?.email||'',user:studentSession?.email||''};
-      if(auth)Object.assign(base,auth.readProfile());
       try { Object.assign(base,JSON.parse(localStorage.getItem(Learnova.studentStorageKey('profile'))||'{}')); } catch {}
+      if(auth)Object.assign(base,auth.readProfile());
       base.user=studentSession?.email||base.user;
+      base.email=studentSession?.email||base.email;
       return base;
     },
     signOut: function () { if(auth){auth.signOut();location.replace(auth.LOGIN_PAGE+'?role=student');} },
@@ -214,17 +228,29 @@
   ];
   let read = {3:true,4:true,5:true,6:true};
   global.Learnova.notifications = {
-    all:()=>notices.map(([type,time,title,body],id)=>({id,type,time,title,body,read:!!read[id]})),
+    all:()=>[
+      ...(enrollment ? enrollment.studentInvitations().map(i=>({id:'invite:'+i.id,invitationId:i.id,type:'Lời mời vào lớp',time:new Date(i.createdAt).toLocaleDateString('vi-VN'),title:'Lời mời tham gia '+i.className,body:i.teacherName+' mời em vào lớp '+i.className+'.',pending:i.status==='pending',accepted:i.status==='accepted',declined:i.status==='declined',read:!!read['invite:'+i.id] || i.status!=='pending'})) : []),
+      ...(studentSession?.isDemo ? notices.map(([type,time,title,body],id)=>({id,type,time,title,body,read:!!read[id]})) : [])
+    ],
+    forBell:function(){return this.all().filter(n=>!preferences || preferences.isStudentNoticeEnabled(n.type));},
     mark:function(id){read[id]=true;this.save();},
-    markAll:function(){notices.forEach((_,id)=>read[id]=true);this.save();},
+    markAll:function(){this.all().forEach(n=>read[n.id]=true);this.save();},
     save:function(){try{localStorage.setItem(Learnova.studentStorageKey('readNotifications'),JSON.stringify(read));}catch{}schedule();}
   };
-  const ready=import(authUrl).then(function(module){
+  const ready=import(authUrl).then(async function(module){
     auth=module;studentSession=auth.getStudentSession();
     if(!studentSession){location.replace(auth.LOGIN_PAGE+'?role=student');return false;}
+    var pending;try{pending=sessionStorage.getItem('learnova.pendingJoin');}catch{}
+    if(pending && !location.pathname.endsWith('/join/join.html')){location.replace(joinUrl+'?token='+encodeURIComponent(pending));return false;}
+    enrollment = await import(enrollmentUrl);
+    preferences = await import(preferencesUrl); preferences.applyStudentSettings();
+    if(location.pathname.endsWith('/join/join.html'))try{sessionStorage.removeItem('learnova.pendingJoin');}catch{}
     try{read=Object.assign(read,JSON.parse(localStorage.getItem(Learnova.studentStorageKey('readNotifications'))||'{}'));}catch{}
-    const check=()=>{if(!auth.getStudentSession())location.replace(auth.LOGIN_PAGE+'?role=student');};
+    const check=()=>{if(!auth.getStudentSession())location.replace(auth.LOGIN_PAGE+'?role=student');else {preferences.applyStudentSettings();schedule();}};
     window.addEventListener('pageshow',check);window.addEventListener('storage',check);
+    window.addEventListener('learnova:enrollment',schedule);
+    window.addEventListener('learnova:student-settings',schedule);
+    document.addEventListener('learnova:profile-changed',schedule);
     return true;
   }).catch(function(){document.getElementById('app').textContent='Không tải được phiên đăng nhập. Vui lòng tải lại trang.';return false;});
 })(window);

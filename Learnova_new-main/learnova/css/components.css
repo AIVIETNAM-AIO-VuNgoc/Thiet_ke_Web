@@ -1,5 +1,6 @@
 @import url("shell.css");
 @import url("teacher-chrome.css");
+@import url("student-preferences.css");
 
 /* Kiểu của các thành phần dùng chung: Sidebar, Topbar, Tree, Bubble */
 .c-tree-1 { position: absolute; left: 0; top: 0; pointer-events: none; }

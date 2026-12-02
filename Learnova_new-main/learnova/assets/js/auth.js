@@ -45,6 +45,15 @@ function readAccounts() {
   return accounts;
 }
 
+// Tra cứu chính xác email, chỉ trả về danh tính cần cho lời mời lớp học.
+export function findStudentByEmail(email) {
+  if (!getTeacherSession()) throw new Error("Vui lòng đăng nhập tài khoản giáo viên.");
+  const address = String(email ?? "").trim().toLowerCase();
+  if (address === DEMO_STUDENT.email) return { name: DEMO_STUDENT.name, email: address };
+  const account = readAccounts().find(a => a.role === "student" && a.email === address);
+  return account ? { name: account.name, email: account.email } : null;
+}
+
 async function hashPassword(password, salt) {
   const key = await crypto.subtle.importKey(
     "raw",

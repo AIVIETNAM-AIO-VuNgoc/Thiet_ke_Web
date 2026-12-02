@@ -18,6 +18,7 @@ import {
   syncAssignmentRoster,
 } from "../../assets/js/learning.js";
 import { assignmentGrading } from "../../assets/js/results-data.js";
+import { QUESTION_TYPES, downloadSampleWordFile, extractTextFromWordFile, parseQuestionsFromText } from "../../assets/js/question-word.js";
 
 const ASG_EXT_KEY = "learnova.asg.ext";
 const SAMPLE_REFS = [
@@ -1198,14 +1199,14 @@ export function mountAssignmentFlows(
         const qTxt = card.querySelector(".det-q-text");
         if (qTxt) q.q = qTxt.value;
 
-        if (q.type === "Điền đáp án") {
+        if (q.type === "Điền đáp án" || q.type === "Tự luận") {
           const fillInp = card.querySelector(".det-q-fill");
           if (fillInp) q.answer = fillInp.value;
-        } else if (q.type === "Đúng - Sai") {
+        } else if (q.type === "Đúng - Sai" || q.type === "Đúng / Sai") {
           const cor = card.querySelector(
             `input[name="det-cor-${idx}"]:checked`,
           );
-          if (cor) q.correct = +cor.value;
+          if (cor) { q.correct = +cor.value; q.answer = q.correct === 0 ? "Đúng" : "Sai"; }
         } else {
           card.querySelectorAll(".det-q-opt").forEach((optInp) => {
             q.options[+optInp.dataset.optIdx] = optInp.value;
@@ -1215,6 +1216,8 @@ export function mountAssignmentFlows(
           );
           if (cor) q.correct = +cor.value;
         }
+        const explanation = card.querySelector(".det-q-explanation");
+        if (explanation) q.explanation = explanation.value;
       });
     };
 
@@ -1223,15 +1226,18 @@ export function mountAssignmentFlows(
         .map((q, idx) => {
           const qType = q.type || (q.options ? "Trắc nghiệm" : "Điền đáp án");
           let answerBlock = "";
-          if (qType === "Điền đáp án") {
+          if (qType === "Tự luận") {
+            answerBlock = `<div class="asg-field"><label>Đáp án tham khảo / Hướng dẫn chấm</label><textarea class="input det-q-fill" rows="3">${esc(q.answer || "")}</textarea></div>`;
+          } else if (qType === "Điền đáp án") {
             answerBlock = `<div class="asg-field" style="margin-top:8px;">
               <label>Đáp án chính xác</label>
               <input class="input det-q-fill" value="${esc(q.answer || "")}" placeholder="Nhập đáp án đúng...">
             </div>`;
-          } else if (qType === "Đúng - Sai") {
+          } else if (qType === "Đúng - Sai" || qType === "Đúng / Sai") {
+            const correct = q.answer ? (q.answer === "Đúng" ? 0 : 1) : Number(q.correct || 0);
             answerBlock = `<div style="display:flex;gap:16px;margin-top:8px;">
-              <label class="check"><input type="radio" name="det-cor-${idx}" value="0" ${Number(q.correct) === 0 ? "checked" : ""}> Đúng</label>
-              <label class="check"><input type="radio" name="det-cor-${idx}" value="1" ${Number(q.correct) === 1 ? "checked" : ""}> Sai</label>
+              <label class="check"><input type="radio" name="det-cor-${idx}" value="0" ${correct === 0 ? "checked" : ""}> Đúng</label>
+              <label class="check"><input type="radio" name="det-cor-${idx}" value="1" ${correct === 1 ? "checked" : ""}> Sai</label>
             </div>`;
           } else {
             const opts =
@@ -1268,6 +1274,7 @@ export function mountAssignmentFlows(
               <textarea class="input det-q-text" rows="2">${esc(q.q || "")}</textarea>
             </div>
             ${answerBlock}
+            <div class="asg-field"><label>Lời giải / Giải thích</label><textarea class="input det-q-explanation" rows="2">${esc(q.explanation || "")}</textarea></div>
           </div>`;
         })
         .join("");
@@ -1320,6 +1327,7 @@ export function mountAssignmentFlows(
             <span>Danh sách câu hỏi trong đề (${editState.questions.length} câu — chỉnh sửa trực tiếp)</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-sm" id="det-add-from-qb" type="button">+ Thêm từ Ngân hàng</button>
+              <button class="btn btn-sm" id="det-import-word" type="button">Nhập từ Word</button>
               <button class="btn btn-sm" id="det-add-q" type="button">+ Thêm câu hỏi</button>
             </div>
           </div>
@@ -1384,16 +1392,57 @@ export function mountAssignmentFlows(
       // Thêm câu mới trực tiếp
       dlg.querySelector("#det-add-q")?.addEventListener("click", () => {
         syncDetailDomToState();
-        editState.questions.push({
-          id: `q_det_${Date.now()}`,
-          q: "",
-          type: "Trắc nghiệm",
-          level: "Thông hiểu",
-          topic: editState.topic || "Tổng hợp",
-          options: ["", "", "", ""],
-          correct: 0,
+        subDlg.innerHTML = `<div class="dialog-head"><h2>Chọn dạng câu hỏi</h2><button class="dialog-x" data-sub-close type="button">×</button></div><div class="dialog-body"><label for="det-new-type">Dạng câu hỏi</label><select class="select" id="det-new-type"><option value="">Chọn dạng trước khi nhập</option>${QUESTION_TYPES.map(type => `<option>${esc(type)}</option>`).join("")}</select></div><div class="dialog-foot"><button class="btn btn-primary" id="det-new-confirm" type="button" disabled>Tiếp tục</button><button class="btn" data-sub-close type="button">Hủy</button></div>`;
+        const select = subDlg.querySelector("#det-new-type"), confirm = subDlg.querySelector("#det-new-confirm");
+        select.addEventListener("change", () => { confirm.disabled = !select.value; });
+        confirm.addEventListener("click", () => {
+          const type = select.value;
+          if (!QUESTION_TYPES.includes(type)) return;
+          editState.questions.push({
+            id: `q_det_${crypto.randomUUID()}`,
+            q: "",
+            type,
+            level: "Thông hiểu",
+            topic: editState.topic || "Tổng hợp",
+            options: type === QUESTION_TYPES[0] ? ["", "", "", ""] : type === QUESTION_TYPES[1] ? ["Đúng", "Sai"] : [],
+            correct: 0,
+            answer: type === QUESTION_TYPES[1] ? "Đúng" : "",
+          });
+          subDlg.close();
+          renderDetailModal();
+          const card = dlg.querySelector(".asg-det-q-card:last-child");
+          card?.scrollIntoView({ block: "nearest" });
+          card?.querySelector(".det-q-text")?.focus();
         });
-        renderDetailModal();
+        subDlg.showModal();
+      });
+
+      dlg.querySelector("#det-import-word").addEventListener("click", () => {
+        syncDetailDomToState();
+        subDlg.innerHTML = `<div class="dialog-head"><h2>Nhập câu hỏi từ Word</h2><button class="dialog-x" data-sub-close type="button">×</button></div><div class="dialog-body"><p>Hỗ trợ trắc nghiệm, đúng/sai, điền đáp án và tự luận. Xem lại danh sách trước khi thêm vào đề.</p><button class="btn" id="det-word-sample" type="button">↓ Tải file mẫu</button><label for="det-word-file">Chọn file Word</label><input type="file" id="det-word-file" accept=".docx,.doc,.txt"><p id="det-word-status" role="status"></p><div id="det-word-preview"></div></div><div class="dialog-foot"><button class="btn btn-primary" id="det-word-confirm" type="button" disabled>Thêm vào đề</button><button class="btn" data-sub-close type="button">Hủy</button></div>`;
+        let imported = [], generation = 0;
+        const confirm = subDlg.querySelector("#det-word-confirm"), status = subDlg.querySelector("#det-word-status"), preview = subDlg.querySelector("#det-word-preview");
+        subDlg.querySelector("#det-word-sample").addEventListener("click", downloadSampleWordFile);
+        subDlg.querySelector("#det-word-file").addEventListener("change", async e => {
+          const revision = ++generation;
+          imported = []; confirm.disabled = true; preview.replaceChildren(); status.textContent = "";
+          const file = e.target.files?.[0]; if (!file) return;
+          status.textContent = "Đang đọc file…";
+          try {
+            const questions = parseQuestionsFromText(await extractTextFromWordFile(file));
+            if (revision !== generation || !subDlg.open) return;
+            imported = questions;
+            preview.innerHTML = questions.map((q,i) => `<article class="asg-info-box"><b>Câu ${i+1} · ${esc(q.type)}</b><p>${esc(q.q)}</p><p>Đáp án: ${esc(q.answer)}</p><p>Lời giải: ${esc(q.explanation)}</p></article>`).join("");
+            status.textContent = `Đã đọc ${questions.length} câu. Chỉ thêm vào đề sau khi xác nhận.`;
+            confirm.disabled = false;
+          } catch (error) { if (revision === generation) status.textContent = error.message || "Không đọc được file."; }
+        });
+        confirm.addEventListener("click", () => {
+          if (!imported.length) return;
+          editState.questions.push(...imported.map(q => ({...q, id:`q_det_${crypto.randomUUID()}`, level:"Thông hiểu", topic:editState.topic || "Tổng hợp"})));
+          subDlg.close(); renderDetailModal();
+        });
+        subDlg.showModal();
       });
 
       // Thêm câu từ Ngân hàng vào chi tiết
