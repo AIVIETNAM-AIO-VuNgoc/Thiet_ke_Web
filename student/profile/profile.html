@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cá nhân và cài đặt · Learnova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../css/tokens.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/components.css">
+<link rel="stylesheet" href="profile.css">
+</head>
+<body>
+<div id="app"></div>
+
+<template id="page-template">
+<div class="p-1 app-shell">
+<aside class="sidebar"><template data-component="Sidebar" active="profile"></template></aside>
+<div class="topbar"><template data-component="Topbar" back="../overview/overview.html" heading="Cá nhân và cài đặt" sub="Tài khoản của em"></template></div>
+<main class="p-3 app-main">
+<div class="p-4">
+<section class="p-5"><h2 class="p-6">Thông tin cá nhân</h2>
+<div class="p-7"><template data-if="hasPhoto"><img class="p-8" src="{{photo}}" alt="Ảnh đại diện xem trước"></template><template data-if="noPhoto"><span class="p-9">MA</span></template><label>Đổi ảnh đại diện (xem trước)<input class="p-10" type="file" accept="image/*" onChange="{{onPhoto}}"></label></div>
+<label class="p-11">Họ và tên<input value="{{v.name}}" onInput="{{on.name}}" readOnly="{{locked}}" style="display: block; width: 100%; height: 44px; margin-top: 6px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #C9BF9F; background: {{fieldBg}}; font-size: 14px"></label>
+<label class="p-11">Tên đăng nhập (nhà trường cấp, không sửa)<input value="{{v.user}}" onInput="{{on.user}}" readOnly="{{always}}" style="display: block; width: 100%; height: 44px; margin-top: 6px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #C9BF9F; background: {{fieldBg}}; font-size: 14px"></label>
+<label class="p-11">Email<input value="{{v.email}}" onInput="{{on.email}}" readOnly="{{locked}}" style="display: block; width: 100%; height: 44px; margin-top: 6px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #C9BF9F; background: {{fieldBg}}; font-size: 14px"></label>
+<label class="p-11">Lớp (nhà trường quản lý)<input value="{{v.cls}}" onInput="{{on.cls}}" readOnly="{{always}}" style="display: block; width: 100%; height: 44px; margin-top: 6px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #C9BF9F; background: {{fieldBg}}; font-size: 14px"></label>
+
+<div class="p-12"><button class="p-13" onClick="{{editInfo}}">{{editLabel}}</button></div><p role="status">{{infoMsg}}</p></section>
+<section class="p-5"><h2 class="p-14">Đổi mật khẩu</h2>
+<p class="p-15">Bản mô phỏng, đừng nhập mật khẩu thật. Mật khẩu mẫu hiện tại: <b>Hocvui2026</b></p>
+<label class="p-11">Mật khẩu hiện tại<input class="p-16" type="{{pwType}}" autocomplete="off" value="{{pw.old}}" onInput="{{onPw.old}}"></label>
+<label class="p-11">Mật khẩu mới<input class="p-16" type="{{pwType}}" autocomplete="off" value="{{pw.next}}" onInput="{{onPw.next}}"></label>
+<label class="p-11">Xác nhận mật khẩu mới<input class="p-16" type="{{pwType}}" autocomplete="off" value="{{pw.again}}" onInput="{{onPw.again}}"></label>
+
+<p class="p-17">Ít nhất 8 ký tự, có cả chữ và số, khác mật khẩu cũ.</p>
+<div class="p-18"><button class="p-19" onClick="{{toggleShow}}" aria-pressed="{{show}}">{{showLabel}}</button><button class="p-13" onClick="{{changePw}}">Đổi mật khẩu</button></div>
+<p role="status" style="font-weight: 600; color: {{pwColor}}">{{pwMsg}}</p></section>
+<section class="p-5"><h2 class="p-20">Phụ huynh liên kết</h2>
+<span style="padding: 6px 12px; border-radius: 14px; background: {{linkBg}}; font-weight: 600">{{linkStatus}}</span>
+<p class="p-21">Chỉ bạn, phụ huynh và người được nhà trường cấp quyền xem được. Bạn học khác không thấy.</p>
+<label class="p-11">Họ và tên phụ huynh<input class="p-16" value="{{p.name}}" onInput="{{onP.name}}" readOnly="{{parentLocked}}"></label>
+<label class="p-11">Số điện thoại<input class="p-16" value="{{p.phone}}" onInput="{{onP.phone}}" readOnly="{{parentLocked}}"></label>
+<label class="p-11">Email phụ huynh<input class="p-16" value="{{p.email}}" onInput="{{onP.email}}" readOnly="{{parentLocked}}"></label>
+
+<template data-if="canEditParent"><div class="p-22"><button class="p-19" onClick="{{editParent}}">{{parentLabel}}</button><button class="p-13" onClick="{{request}}">Gửi yêu cầu liên kết</button></div></template>
+<p role="status">{{parentMsg}}</p>
+<div class="p-23"><b>Công cụ thử cho người duyệt (học sinh không thấy)</b><div class="p-24"><button class="p-19" onClick="{{parentConfirm}}">Giả lập phụ huynh xác nhận</button><button class="p-19" onClick="{{togglePerm}}">Bật/tắt quyền sửa</button></div></div></section>
+<section class="p-25">
+<h2 class="p-20">Thông báo</h2>
+<label class="p-26">Bài tập mới<input class="p-27" type="checkbox" checked></label>
+<label class="p-26">Nhắc bài sắp đến hạn<input class="p-27" type="checkbox" checked></label>
+<label class="p-26">Điểm và nhận xét<input class="p-27" type="checkbox" checked></label>
+<h2 class="p-28">Giao diện</h2>
+<label class="p-26">Giảm hiệu ứng chuyển động<input class="p-27" type="checkbox"></label>
+<label class="p-26">Cỡ chữ<select class="p-29"><option>Vừa</option><option>Lớn</option></select></label>
+<button class="p-30">Đăng xuất</button>
+</section>
+</div>
+</main>
+</div>
+</template>
+
+<script src="../../js/runtime.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/components/topbar.js"></script>
+<script src="profile.js"></script>
+</body>
+</html>

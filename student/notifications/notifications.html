@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thông báo · Learnova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../css/tokens.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/components.css">
+<link rel="stylesheet" href="notifications.css">
+</head>
+<body>
+<div id="app"></div>
+
+<template id="page-template">
+<div class="p-1 app-shell">
+<aside class="sidebar"><template data-component="Sidebar" active="notify"></template></aside>
+<div class="topbar"><template data-component="Topbar" back="../overview/overview.html" heading="Thông báo" sub="Mới nhất ở trên"></template></div>
+<main class="p-3 app-main">
+<div class="p-4">
+<div class="p-5"><template data-each="chips" data-as="c"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #C9BF9F; background: {{c.bg}}; color: {{c.fg}}; font: 500 13px 'Be Vietnam Pro', sans-serif; cursor: pointer">{{c.label}}</button></template></div>
+<div class="p-6"><span class="p-7">{{unread}} tin chưa đọc</span><button class="p-8" onClick="{{readAll}}">Đánh dấu tất cả đã đọc</button></div>
+<div class="p-9"><template data-each="list" data-as="n"><button onClick="{{n.read}}" style="text-align: left; padding: 16px 18px; border-radius: 14px; border: 1px solid {{n.border}}; background: {{n.bg}}; color: #26372E; cursor: pointer; font-family: 'Be Vietnam Pro', sans-serif"><span class="p-10">{{n.type}} · {{n.time}} {{n.flag}}</span><span class="p-11">{{n.title}}</span><span class="p-12">{{n.body}}</span></button></template></div>
+<template data-if="empty"><p class="p-7">Chưa có thông báo loại này.</p></template>
+</div>
+</main>
+</div>
+</template>
+
+<script src="../../js/runtime.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/components/topbar.js"></script>
+<script src="notifications.js"></script>
+</body>
+</html>

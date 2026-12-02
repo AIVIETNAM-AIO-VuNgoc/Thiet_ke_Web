@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phân tích học tập · Learnova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../css/tokens.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/components.css">
+<link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+<div id="app"></div>
+
+<template id="page-template">
+<div class="p-1 app-shell">
+<aside class="sidebar"><template data-component="Sidebar" active="analytics"></template></aside>
+<div class="topbar"><template data-component="Topbar" back="../overview/overview.html" heading="Phân tích học tập" sub="Dựa trên bài đã chấm từ 09/11 đến 28/11/2026"></template></div>
+<main class="p-3 app-main">
+<div class="p-4">
+<div class="p-5">
+<section class="p-6">
+<h2 class="p-7">Điểm trung bình theo môn</h2>
+<div class="p-8">
+<div>Tiếng Anh · 9,3 (2 bài)<div class="p-9"></div></div>
+<div>Toán · 8,0 (3 bài)<div class="p-10"></div></div>
+<div>Tiếng Việt · 8,0 (2 bài)<div class="p-10"></div></div>
+<div class="p-11">Khoa học · Chưa đủ dữ liệu</div></div>
+<p class="p-12">Tỷ lệ hoàn thành bài tập: 8/12 (67%).</p>
+</section>
+<section class="p-13">
+<h2 class="p-14">Xu hướng điểm theo tuần</h2>
+<svg viewBox="0 0 420 200" width="100%" role="img" aria-label="Điểm trung bình tuần: 8,3; 7,8; 9,3"><path d="M30 20H400M30 90H400M30 160H400" stroke="#E9E2CF"/><g font-size="11" fill="#55655B"><text x="6" y="24">10</text><text x="12" y="94">8</text><text x="12" y="164">6</text><text x="48" y="188">09–15/11</text><text x="188" y="188">16–22/11</text><text x="328" y="188">23–29/11</text></g><polyline points="75,81 215,96 355,46" fill="none" stroke="#286B4E" stroke-width="3"/><g fill="#286B4E"><circle cx="75" cy="81" r="5"/><circle cx="215" cy="96" r="5"/><circle cx="355" cy="46" r="5"/></g><g font-size="13" font-weight="600" fill="#26372E"><text x="64" y="68">8,3</text><text x="204" y="120">7,8</text><text x="344" y="33">9,3</text></g></svg>
+<p class="p-15">Tuần gần nhất cao hơn tuần đầu 1,0 điểm.</p><p class="p-16">Mới có 3 tuần dữ liệu và số bài mỗi tuần còn ít. Trục điểm bắt đầu từ 6.</p>
+</section>
+</div>
+<section class="p-17">
+<h2 class="p-18">Theo chủ đề và dạng bài</h2>
+<p class="p-19">Tỷ lệ câu đúng. Tốt từ 80% · Khá 70–79% · Luyện thêm 60–69% · Cần cải thiện dưới 60%. Dưới 8 câu thì chưa đánh giá.</p>
+<div class="p-20">
+<template data-each="groups" data-as="g"><div><h3 class="p-21">{{g.title}}</h3><template data-each="g.items" data-as="t"><div class="p-22"><div class="p-23"><span>{{t.name}} <span class="p-11">{{t.count}}</span></span><b style="font-weight: 600; color: {{t.fg}}">{{t.label}}</b></div><div class="p-24"><div style="height: 10px; border-radius: 5px; width: {{t.pct}}%; background: {{t.bar}}"></div></div></div></template></div></template>
+</div>
+</section>
+<div class="p-25">
+<section class="p-26"><h2 class="p-27">Điểm mạnh</h2>Phép cộng: đúng 18/20 câu.<br>Đọc hiểu: đúng 17/20 câu.</section>
+<section class="p-28"><h2 class="p-27">Cần cải thiện</h2>Toán có lời văn: sai 5/10 câu.<br>Phép nhân: sai 7/18 câu.</section>
+<section class="p-29"><h2 class="p-27">Mục tiêu tuần 30/11 – 06/12</h2>1. Ôn bảng nhân 6 và 7, đạt đúng ít nhất 7/10 câu.<br>2. Luyện 5 bài toán có lời văn, đúng ít nhất 3 bài.<br>3. Xem lại nhận xét bài tuần 11: viết lời giải trước phép tính.</section>
+</div>
+</div>
+</main>
+</div>
+</template>
+
+<script src="../../js/runtime.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/components/topbar.js"></script>
+<script src="analytics.js"></script>
+</body>
+</html>

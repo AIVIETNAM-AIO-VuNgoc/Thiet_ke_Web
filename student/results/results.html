@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kết quả học tập · Learnova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../css/tokens.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/components.css">
+<link rel="stylesheet" href="results.css">
+</head>
+<body>
+<div id="app"></div>
+
+<template id="page-template">
+<div class="p-1 app-shell">
+<aside class="sidebar"><template data-component="Sidebar" active="results"></template></aside>
+<div class="topbar"><template data-component="Topbar" back="../overview/overview.html" heading="Kết quả học tập" sub="Dữ liệu từ 01/11 đến 28/11/2026"></template></div>
+<main class="p-3 app-main">
+<div class="p-4">
+<div class="p-5">
+<div class="p-6"><div class="p-7">Điểm trung bình</div><div class="p-8">8,4</div><div class="p-9">7 bài đã chấm</div></div>
+<div class="p-6"><div class="p-7">Bài đã hoàn thành</div><div class="p-8">8</div><div class="p-9">1 bài chờ chấm</div></div>
+<div class="p-6"><div class="p-7">Tỷ lệ hoàn thành</div><div class="p-8">67%</div><div class="p-9">8/12 bài, gồm cả bài chưa đến hạn</div></div>
+<div class="p-6"><div class="p-7">Nộp đúng hạn</div><div class="p-8">88%</div><div class="p-9">7/8 bài đã nộp</div></div>
+</div>
+<section class="p-10">
+<h2 class="p-11">Bảng điểm và lịch sử làm bài</h2>
+<div class="p-12"><table class="p-13">
+<thead><tr class="p-14"><th class="p-15">Bài tập</th><th>Lớp</th><th>Ngày nộp</th><th>Điểm</th><th>Nhận xét của giáo viên</th><th><span>Bài làm</span></th></tr></thead>
+<tbody><template data-each="rows" data-as="r"><tr class="p-16"><td class="p-17">{{r.name}}</td><td>{{r.cls}}</td><td>{{r.date}}</td><td class="p-18">{{r.score}}</td><td class="p-19">{{r.note}}</td><td><button class="p-20" onClick="{{r.open}}">Mở lại</button></td></tr></template></tbody></table></div>
+</section>
+<section class="p-10">
+<h2 class="p-21">Xem lại: {{selName}}</h2>
+<p class="p-7">{{selMeta}}</p>
+<template data-if="hasReview">
+<div class="p-22">
+<div class="p-23"><b>Câu 1. 6 × 7 = ?</b><br>Em trả lời: 42 · Đáp án đúng: 42 · Đúng</div>
+<div class="p-24"><b>Câu 2. 6 × 9 = ?</b><br>Chưa chính xác rồi! Em trả lời 56, đáp án đúng là 54.<br>Gợi ý: 6 × 9 bằng 6 × 10 bớt đi 6. Mình tin bạn sẽ làm được ở lần sau!</div>
+<div class="p-25">Hai câu trên là phần trích minh họa của bài làm.</div>
+</div></template>
+<template data-if="noReview"><p class="p-26">{{reviewText}}</p></template>
+</section>
+</div>
+</main>
+</div>
+</template>
+
+<script src="../../js/runtime.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/components/topbar.js"></script>
+<script src="results.js"></script>
+</body>
+</html>

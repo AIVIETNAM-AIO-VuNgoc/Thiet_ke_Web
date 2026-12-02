@@ -1,0 +1,29 @@
+/* Kiểu riêng của trang: Hệ thống giao diện */
+.p-1 { font-family: 'Be Vietnam Pro', sans-serif; color: #26372E; background: #F2EDDF; padding: 40px; display: flex; flex-direction: column; gap: 24px; min-height: 100%; box-sizing: border-box; }
+.p-2 { margin: 0; font-size: 28px; }
+.p-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.p-4 { background: #FCFAF4; border-radius: 14px; padding: 10px; }
+.p-5 { font-size: 13px; font-weight: 600; margin-top: 8px; }
+.p-6 { font-size: 12px; color: #55655B; }
+.p-7 { margin: 0; font-size: 14px; line-height: 1.8; }
+.p-8 { background: #FCFAF4; border-radius: 18px; padding: 24px; }
+.p-9 { margin: 0 0 16px; font-size: 20px; }
+.p-10 { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; }
+.p-11 { display: flex; flex-direction: column; align-items: center; font-size: 13px; text-align: center; }
+.p-12 { font-size: 15px; margin-top: 8px; }
+.p-13 { max-width: 170px; margin-top: 6px; line-height: 1.5; }
+.p-14 { margin: 28px 0 12px; font-size: 17px; }
+.p-15 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.p-16 { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.p-17 { font-size: 14px; }
+.p-18 { font-size: 14px; font-weight: 600; margin-top: 12px; }
+.p-19 { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 12px; }
+.p-20 { margin: 28px 0 8px; font-size: 17px; }
+.p-21 { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 0; background: #286B4E; color: #FCFAF4; font-weight: 600; cursor: pointer; }
+.p-22 { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 20px; margin-top: 30px; text-align: center; font-size: 13px; }
+.p-23 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px; }
+.p-24 { background: #FCFAF4; border-radius: 18px; padding: 24px; font-size: 14px; line-height: 1.9; }
+.p-25 { margin: 0 0 8px; font-size: 18px; }
+.p-26 { font-size: 16px; line-height: 1; font-family: 'Be Vietnam Pro', sans-serif; position: absolute; left: 150px; top: 23px; }
+.p-27 { position: absolute; left: 30px; top: 26px; width: 153px; height: 12px; overflow: visible; fill: none; stroke: #8a8378; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.p-28 { position: absolute; left: 29px; top: 19px; width: 54px; height: 7px; overflow: visible; fill: none; stroke: #8a8378; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

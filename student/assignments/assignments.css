@@ -1,0 +1,17 @@
+/* Kiểu riêng của trang: Bài tập của tôi */
+.p-1 { font-family: 'Be Vietnam Pro', sans-serif; color: #26372E; background: #F2EDDF; }
+.p-3 { min-width: 0; padding: 0; }
+.p-4 { padding: 20px 28px 32px; }
+.p-5 { display: flex; flex-wrap: wrap; gap: 10px; }
+.p-6 { flex: 1 1 240px; height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 1px solid #C9BF9F; background: #FCFAF4; font: 400 14px 'Be Vietnam Pro', sans-serif; }
+.p-7 { height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid #C9BF9F; background: #FCFAF4; }
+.p-8 { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #286B4E; background: #FCFAF4; color: #1F573F; font: 600 14px 'Be Vietnam Pro', sans-serif; cursor: pointer; }
+.p-9 { margin-top: 20px; background: #FCFAF4; border-radius: 18px; padding: 18px 20px; }
+.p-10 { margin: 0 0 8px; font-size: 17px; }
+.p-11 { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid #E9E2CF; }
+.p-12 { flex: 3 1 300px; }
+.p-13 { font-size: 15px; font-weight: 600; }
+.p-14 { font-size: 13px; color: #55655B; }
+.p-15 { flex: 2 1 190px; font-size: 13px; line-height: 1.6; }
+.p-16 { color: #55655B; }
+.p-17 { font-size: 14px; }

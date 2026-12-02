@@ -1,0 +1,41 @@
+/* Kiểu riêng của trang: Làm bài bảng nhân 7 */
+.p-1 { font-family: 'Be Vietnam Pro', sans-serif; color: #26372E; background: #F2EDDF; }
+.p-3 { min-width: 0; padding: 0; }
+.p-4 { padding: 20px 28px 32px; }
+.p-5 { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.p-6 { flex: 3 1 460px; background: #FCFAF4; border-radius: 18px; padding: 24px; }
+.p-7 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; color: #55655B; }
+.p-8 { font-size: 19px; line-height: 1.5; font-weight: 600; }
+.p-9 { max-width: 100%; }
+.p-10 { display: flex; flex-direction: column; gap: 10px; }
+.p-11 { width: 100%; height: 52px; box-sizing: border-box; padding: 0 16px; margin-top: 12px; border-radius: 12px; border: 2px solid #C9BF9F; font: 400 16px 'Be Vietnam Pro', sans-serif; }
+.p-12 { width: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 12px; border: 2px solid #C9BF9F; font: 400 16px/1.6 'Be Vietnam Pro', sans-serif; }
+.p-13 { display: block; margin-top: 10px; font-size: 13px; }
+.p-14 { display: block; margin-top: 6px; min-height: 44px; }
+.p-15 { display: flex; justify-content: space-between; margin-top: 22px; gap: 10px; }
+.p-16 { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #286B4E; background: #FCFAF4; color: #1F573F; font: 600 14px 'Be Vietnam Pro', sans-serif; cursor: pointer; }
+.p-17 { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: #286B4E; color: #FCFAF4; font: 600 14px 'Be Vietnam Pro', sans-serif; cursor: pointer; }
+.p-18 { flex: 1 1 260px; background: #FCFAF4; border-radius: 18px; padding: 20px; }
+.p-19 { font-size: 13px; line-height: 1.7; }
+.p-20 { display: inline-block; padding: 10px 0; }
+.p-21 { font-size: 16px; font-weight: 600; margin: 8px 0 12px; }
+.p-22 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.p-23 { font-size: 12px; color: #55655B; line-height: 1.6; }
+.p-24 { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid #286B4E; background: #FCFAF4; color: #1F573F; font: 600 14px 'Be Vietnam Pro', sans-serif; cursor: pointer; }
+.p-25 { width: 100%; min-height: 44px; margin-top: 8px; border-radius: 10px; border: 0; background: #286B4E; color: #FCFAF4; font: 600 14px 'Be Vietnam Pro', sans-serif; cursor: pointer; }
+.p-26 { margin-top: 14px; padding: 14px; border-radius: 12px; background: #F7E7C8; font-size: 14px; line-height: 1.6; }
+.p-27 { display: flex; gap: 8px; margin-top: 10px; }
+.p-28 { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #704708; background: #FCFAF4; cursor: pointer; }
+.p-29 { flex: 1; min-height: 44px; border-radius: 10px; border: 0; background: #286B4E; color: #FCFAF4; cursor: pointer; }
+.p-30 { max-width: 620px; margin: 0 auto; background: #FCFAF4; border-radius: 18px; padding: 32px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.p-31 { margin: 0; font-size: 22px; }
+.p-32 { margin: 0; font-size: 15px; line-height: 1.7; }
+.p-33 { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+.p-34 { margin: 0; font-size: 14px; }
+.p-35 { padding: 14px; border-radius: 12px; background: #FBF3D5; font-size: 14px; line-height: 1.6; }
+.p-36 { min-height: 44px; margin-top: 6px; padding: 0 14px; border-radius: 10px; border: 1px solid #704708; background: #FCFAF4; color: #704708; cursor: pointer; }
+.p-37 { margin-top: 6px; }
+.p-38 { margin: 0; font-size: 12px; color: #55655B; }
+.p-39 { min-height: 44px; display: flex; align-items: center; padding: 0 20px; border-radius: 10px; background: #286B4E; color: #FCFAF4; text-decoration: none; font-weight: 600; }
+
+a{color:#1F573F}a:hover{color:#163F2E}
