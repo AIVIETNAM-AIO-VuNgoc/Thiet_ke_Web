@@ -1,0 +1,14 @@
+Original public-page fonts, downloaded from Google Fonts on 2026-12-02.
+Unmodified variable TrueType files; each font's OFL license is included.
+
+Montserrat-Variable.ttf / Montserrat-OFL.txt
+https://github.com/google/fonts/tree/main/ofl/montserrat
+
+Inter-Variable.ttf / Inter-OFL.txt
+https://github.com/google/fonts/tree/main/ofl/inter
+
+JetBrainsMono-Variable.ttf / JetBrainsMono-OFL.txt
+https://github.com/google/fonts/tree/main/ofl/jetbrainsmono
+
+Hosted locally so blocked or unavailable Google Fonts requests do not change
+the typography. Original layout, sizes, weights and spacing are preserved.
