@@ -107,12 +107,14 @@ test("Đăng nhập giáo viên dựng đủ Tổng quan, đăng xuất xóa phi
     insertAdjacentHTML() {}
   }
   const document = new EventTarget();
+  document.documentElement = { style: { setProperty() {} } };
   document.body = new Element();
   document.head = new Element();
   document.getElementById = (id) => nodes.get(id);
   document.createElement = () => new Element();
   document.head.append = (element) => nodes.set(element.id, element);
   for (const id of [
+    "tb-burger",
     "sidebar-mount",
     "topbar-mount",
     "footer-mount",
@@ -121,6 +123,7 @@ test("Đăng nhập giáo viên dựng đủ Tổng quan, đăng xuất xóa phi
   ])
     nodes.set(id, new Element());
   const window = new EventTarget();
+  window.matchMedia = () => Object.assign(new EventTarget(), { matches: true });
   window.scrollTo = () => {};
   let redirected;
   const location = {

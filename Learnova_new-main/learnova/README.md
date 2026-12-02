@@ -76,9 +76,16 @@ Kiểm tra luồng đăng ký/đăng nhập bằng `node --test tests/auth.test.
 
 ## Thao tác trên danh sách học sinh
 
+
 - Hàng đầu là bộ lọc lớp, tìm kiếm, liên kết phụ huynh và sắp xếp; Thêm học sinh và Thao tác nằm ở hàng kế tiếp. Chọn Xóa học sinh hoặc Gửi báo cáo cho phụ huynh để bật tick chọn. Có thể chọn qua nhiều trang; đổi lớp/bộ lọc tìm kiếm sẽ bỏ lựa chọn cũ. Nút xác nhận nằm cạnh phân trang và yêu cầu xác nhận lần cuối.
 - Trong Thêm học sinh, chọn Nhập từ Excel rồi Tải mẫu Excel. Dùng file `.xlsx`/`.xls` thật (không đổi đuôi CSV), tối đa 5 MB/1.000 học sinh. Mẫu có hướng dẫn và mã lớp đang có. Học sinh được tự sinh mã; điện thoại phải giữ số 0 đầu. Kiểm tra tất cả dòng trước khi xác nhận; có lỗi thì không thêm một phần danh sách.
 - Menu ba chấm có Di chuyển học sinh và Lịch sử gửi báo cáo cho phụ huynh. Chuyển lớp giữ nguyên mã, kết quả và liên kết phụ huynh. Lịch sử lọc theo mã người nhận.
 - Gửi báo cáo hiện ghi nhận bản minh họa và lưu số liệu tại thời điểm xác nhận, cùng lịch sử dùng chung với trang Phân tích; chưa gửi email/thông báo thật vì dự án chưa có backend. Chỉ tài khoản Pro và học sinh đã liên kết phụ huynh được ghi nhận.
 - Nút Chi tiết tạm giữ hộp thoại hiện tại; liên kết sang Phân tích theo học sinh sẽ được triển khai sau khi trang Phân tích được nhóm hoàn thiện.
 - Đọc/ghi Excel dùng SheetJS CE 0.20.3 được lưu cục bộ ở `assets/vendor`, kèm giấy phép và [tài liệu API chính thức](https://docs.sheetjs.com/docs/api/).
+
+## Điều chỉnh sidebar
+
+- Nút tròn « nổi ở mép sidebar, không chiếm chỗ trên topbar. Rê chuột gần mép phải để hiện nút; sau khoảng 2 giây không tương tác nút tự mờ, và luôn hiện khi trỏ vào nút hoặc dùng bàn phím. Khi sidebar ẩn, nút » cũng tự mờ; rê chuột tới mép trái để hiện lại. Thiết bị cảm ứng luôn hiện nút. Nội dung trang giãn ra và trạng thái ẩn được nhớ trên máy tính; mở lại giữ độ rộng đã chọn. Trên màn hình nhỏ, chọn trang, nhấn Escape hoặc bấm ngoài menu để đóng.
+- Trên máy tính, kéo mép phải sidebar để chỉnh độ rộng từ 220–360 px. Độ rộng được lưu tại trình duyệt và giữ khi chuyển trang hoặc tải lại.
+- Có thể dùng Tab đến tay kéo, phím ←/→ để chỉnh từng 10 px, Home/End để về giới hạn, Enter hoặc nhấp đúp để trở lại 260 px. Tay kéo ẩn trên màn hình nhỏ.

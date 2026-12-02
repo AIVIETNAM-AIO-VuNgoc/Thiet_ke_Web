@@ -10,6 +10,7 @@ import {
 import { activeClasses } from "../../assets/js/learning.js";
 import { isNotificationEnabled } from "../../assets/js/prefs.js";
 import { getLog } from "../../assets/js/reports.js";
+import { initSidebarToggle } from "../sidebar/sidebar-toggle.js";
 
 const NOTIF_STORAGE_KEY = "learnova.readNotifications";
 const BREADCRUMB_ROUTES = {
@@ -75,6 +76,7 @@ function currentNotifications() {
 
 export function init(root) {
   const $ = (s) => root.querySelector(s);
+  initSidebarToggle(document.getElementById("sidebar-mount"), document.getElementById("tb-burger"));
   const heading = $("#tb-heading"),
     crumbs = $("#tb-crumbs"),
     health = $("#tb-health"),
@@ -172,8 +174,6 @@ export function init(root) {
   });
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".tb-dd")) setOpen(false);
-    if (!e.target.closest(".sidebar") && !e.target.closest("#tb-burger"))
-      document.body.classList.remove("sidebar-open");
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") setOpen(false);
@@ -192,11 +192,6 @@ export function init(root) {
     health.hidden = false;
     renderNotifications();
     setOpen(false);
-  });
-
-  $("#tb-burger").addEventListener("click", (e) => {
-    e.stopPropagation();
-    document.body.classList.toggle("sidebar-open");
   });
 
   renderNotifications();
