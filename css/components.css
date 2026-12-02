@@ -1,0 +1,43 @@
+@import url("shell.css");
+
+/* Kiểu của các thành phần dùng chung: Sidebar, Topbar, Tree, Bubble */
+.c-tree-1 { position: absolute; left: 0; top: 0; pointer-events: none; }
+.c-tree-2 { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.c-sidebar-3 { font-family: 'Be Vietnam Pro', sans-serif; color: #26372E; background: var(--color-chrome); height: 100%; min-height: 100%; box-sizing: border-box; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; }
+.c-sidebar-4 { display: flex; align-items: center; padding: 4px 8px 18px; }
+.c-sidebar-logo { display: block; width: 100%; max-width: 224px; height: auto; }
+.c-sidebar-7 { font-size: 12px; }
+.c-sidebar-8 { margin: 20px 8px 0; font-size: 13px; line-height: 1.6; color: #4A594F; }
+.c-topbar-9 { position: relative; z-index: 20; font-family: 'Be Vietnam Pro', sans-serif; color: #26372E; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 28px; min-height: var(--topbar-h); }
+.c-topbar-10 { display: flex; align-items: center; gap: 14px; }
+.c-topbar-11 { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: 1px solid #286B4E; background: #FCFAF4; color: #1F573F; font-size: 14px; font-weight: 600; text-decoration: none; }
+.c-topbar-12 { font-size: 13px; color: #55655B; }
+.c-topbar-13 { margin: 2px 0 0; font-family: var(--font-page-title); font-size: 24px; font-weight: 400; letter-spacing: 0.01em; line-height: 1.25; }
+.c-topbar-14 { display: flex; align-items: center; gap: 10px; }
+.c-topbar-15 { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: #286B4E; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.c-topbar-16 { position: relative; width: 44px; height: 44px; border-radius: 22px; background: #FCFAF4; display: flex; align-items: center; justify-content: center; }
+.c-topbar-17 { position: absolute; top: -2px; right: -2px; width: 18px; height: 18px; border-radius: 9px; background: #E9C58A; font-size: 11px; font-weight: 700; color: #26372E; display: flex; align-items: center; justify-content: center; }
+.c-topbar-18 { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 6px; border-radius: 24px; background: #FCFAF4; text-decoration: none; color: #26372E; }
+.c-topbar-19 { width: 36px; height: 36px; border-radius: 18px; background: #1F573F; color: #FCFAF4; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.c-topbar-20 { display: flex; flex-direction: column; }
+.c-topbar-21 { font-size: 14px; font-weight: 600; }
+.c-topbar-22 { font-size: 12px; color: #55655B; }
+.c-topbar-23 { position: absolute; top: calc(100% - 6px); right: 16px; width: min(360px, calc(100% - 32px)); box-sizing: border-box; padding: 18px; border-radius: 18px; background: #FCFAF4; border: 2px solid #9DBFA6; font-size: 14px; line-height: 1.6; }
+.c-topbar-24 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.c-topbar-25 { font-size: 16px; }
+.c-topbar-26 { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #1F573F; font-weight: 600; cursor: pointer; }
+.c-topbar-27 { display: flex; flex-direction: column; gap: 8px; }
+.c-topbar-28 { min-height: 52px; padding: 6px 14px; text-align: left; border-radius: 12px; border: 1px solid #C9BF9F; background: #F2EDDF; color: #26372E; font-family: inherit; cursor: pointer; }
+.c-topbar-29 { font-size: 12px; color: #4A594F; }
+.c-topbar-30 { margin: 4px 0 10px; }
+.c-topbar-31 { padding: 10px 12px; border-radius: 12px; background: #E3EEE4; }
+.c-topbar-32 { display: block; margin-top: 12px; }
+.c-topbar-33 { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid #C9BF9F; font: inherit; }
+.c-topbar-34 { display: flex; gap: 8px; margin-top: 8px; }
+.c-topbar-35 { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #286B4E; background: #FCFAF4; color: #1F573F; font-weight: 600; cursor: pointer; }
+.c-topbar-36 { flex: 1; min-height: 44px; border-radius: 10px; border: 0; background: #286B4E; color: #FCFAF4; font-weight: 600; cursor: pointer; }
+.c-topbar-37 { margin: 8px 0 0; }
+.c-bubble-38 { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: 10px; background: #286B4E; color: #FCFAF4; font-weight: 600; text-decoration: none; }
+
+/* Nút mở/đóng menu trên thanh trên */
+.c-topbar-menu { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid #286B4E; border-radius: 12px; background: #FCFAF4; display: flex; align-items: center; justify-content: center; cursor: pointer; }

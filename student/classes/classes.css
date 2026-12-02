@@ -1,0 +1,28 @@
+/* Kiểu riêng của trang: Lớp học của tôi */
+.p-1 { font-family: 'Be Vietnam Pro', sans-serif; color: #26372E; background: #F2EDDF; }
+.p-3 { min-width: 0; padding: 0; }
+.p-4 { padding: 20px 28px 32px; }
+.p-5 { margin: 0 0 4px; font-size: 19px; }
+.p-6 { margin: 0 0 12px; font-size: 13px; color: #55655B; }
+.p-7 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.p-8 { flex: 1 1 260px; max-width: 360px; height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 1px solid #C9BF9F; background: #FCFAF4; font: 400 14px 'Be Vietnam Pro', sans-serif; }
+.p-9 { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
+.p-10 { margin-bottom: 12px; }
+.p-11 { display: flex; gap: 14px; }
+.p-12 { flex: 1; min-width: 0; font-size: 13px; line-height: 1.7; }
+.p-13 { font-size: 18px; font-weight: 600; }
+.p-14 { color: #55655B; }
+.p-15 { font-weight: 600; margin-top: 6px; }
+.p-16 { height: 8px; border-radius: 4px; background: #E9E2CF; }
+.p-17 { margin-top: 6px; }
+.p-18 { margin-top: 14px; padding: 14px; border-radius: 12px; background: #F2EDDF; font-size: 14px; line-height: 1.8; }
+.p-19 { min-height: 44px; margin-top: 8px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #286B4E; color: #FCFAF4; font-weight: 600; text-decoration: none; }
+.p-20 { font-size: 14px; }
+.p-21 { background: #FCFAF4; border-radius: 18px; padding: 18px 20px; margin-top: 28px; }
+.p-22 { margin: 0 0 6px; font-size: 13px; color: #55655B; }
+.p-23 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #E9E2CF; }
+.p-24 { flex: 3 1 300px; }
+.p-25 { font-size: 15px; font-weight: 600; margin-top: 5px; }
+.p-26 { font-size: 13px; color: #55655B; }
+.p-27 { flex: 2 1 200px; font-size: 13px; line-height: 1.6; }
+.p-28 { min-height: 44px; display: flex; align-items: center; padding: 0 18px; border-radius: 10px; background: #286B4E; color: #FCFAF4; font-size: 14px; font-weight: 600; text-decoration: none; }

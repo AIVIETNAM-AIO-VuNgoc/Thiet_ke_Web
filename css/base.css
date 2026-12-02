@@ -1,0 +1,8 @@
+/* Learnova – nền tảng dùng chung cho mọi trang */
+html, body, #app { height: 100%; }
+body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--paper); }
+*, *::before, *::after { box-sizing: border-box; }
+#app > * { min-height: 100%; }
+button, input, select, textarea { font-family: inherit; }
+:focus-visible { outline: 3px solid #1F573F; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

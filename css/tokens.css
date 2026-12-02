@@ -1,0 +1,27 @@
+@import url("fonts.css");
+@import url("theme.css");
+/* Learnova – biến thiết kế dùng chung (màu, chữ, bo góc).
+   Các trang hiện dùng giá trị này trực tiếp; khi chỉnh giao diện, hãy đổi ở đây rồi thay dần trong css trang. */
+:root {
+  --font: 'Be Vietnam Pro', system-ui, sans-serif;
+  --ink: #26372E;
+  --ink-soft: #55655B;
+  --paper: #F2EDDF;
+  --card: #FCFAF4;
+  --line: #E9E2CF;
+  --line-strong: #C9BF9F;
+  --green: #286B4E;
+  --green-deep: #1F573F;
+  --green-soft: #E3EEE4;
+  --green-line: #9DBFA6;
+  --sun-soft: #FBF3D5;
+  --sun-line: #DDC675;
+  --water-soft: #E2F0F6;
+  --water-line: #93C1D8;
+  --clay-soft: #FBE7DA;
+  --clay-line: #E0A98A;
+  --amber-soft: #F7E7C8;
+  --radius-card: 18px;
+  --radius-control: 10px;
+  --tap: 44px;
+}

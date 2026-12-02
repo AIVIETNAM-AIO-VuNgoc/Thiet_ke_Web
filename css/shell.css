@@ -1,0 +1,69 @@
+/* Learnova – khung ứng dụng (sidebar + topbar + nội dung).
+   Lấy từ main.css của nhánh Ngoc: .app-shell / .sidebar / .topbar / .app-main và cách thu gọn sidebar.
+   Kích thước và màu lấy từ theme.css: --sidebar-w, --topbar-h, --color-chrome, --color-topbar. */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  grid-template-rows: minmax(var(--topbar-h), auto) 1fr auto;
+  grid-template-areas: "sidebar topbar" "sidebar main" "sidebar footer";
+  min-height: 100vh;
+}
+.sidebar {
+  grid-area: sidebar;
+  background: var(--color-chrome);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 30;
+}
+.topbar {
+  grid-area: topbar;
+  background: var(--color-topbar);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.app-main {
+  grid-area: main;
+  padding: var(--space-6) var(--space-8) var(--space-8);
+  min-width: 0;
+}
+.app-footer {
+  grid-area: footer;
+}
+
+/* Máy tính: nút menu trên thanh trên ẩn/hiện sidebar */
+@media (min-width: 961px) {
+  body.sidebar-collapsed .app-shell { grid-template-columns: 0 minmax(0, 1fr); }
+  body.sidebar-collapsed .sidebar { display: none; }
+}
+/* Điện thoại / máy tính bảng: sidebar trượt ra từ bên trái */
+@media (max-width: 960px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "topbar" "main" "footer";
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--sidebar-w);
+    transform: translateX(-100%);
+    transition: transform 0.2s;
+    box-shadow: var(--shadow-pop);
+    z-index: 50; /* nằm trên thanh trên khi trượt ra */
+  }
+  body.sidebar-open .sidebar {
+    transform: none;
+  }
+  .app-main {
+    padding: var(--space-4);
+  }
+}
+
+/* Tiêu đề dùng font của nhánh Ngoc: Baloo 2 cho tiêu đề khối, Poffina cho tiêu đề trang (xem topbar). */
+.app-main h2,
+.app-main h3 {
+  font-family: var(--font-heading);
+}

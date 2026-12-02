@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hệ thống giao diện · Learnova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../css/tokens.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/components.css">
+<link rel="stylesheet" href="design-system.css">
+</head>
+<body>
+<div id="app"></div>
+
+<template id="page-template">
+<div class="p-1">
+<h1 class="p-2">Learnova · Hệ thống giao diện học sinh</h1>
+<section class="p-3">
+<template data-each="colors" data-as="c"><div class="p-4"><div style="height: 56px; border-radius: 10px; background: {{c.hex}}; border: 1px solid #D8CFB6"></div><div class="p-5">{{c.hex}}</div><div class="p-6">{{c.use}}</div></div></template>
+</section>
+<p class="p-7">Chữ: Be Vietnam Pro · Tiêu đề trang 24/700 · Tiêu đề khu vực 18–20/700 · Nội dung 14–15/400 · Phụ 12–13. Bo góc: nút 10, thẻ 14–18. Không dùng đổ bóng. Vùng bấm tối thiểu 44px.<br>Bổ sung ngoài bảng màu: nền hổ phách #F7E7C8 (cần chăm sóc), đất nung #F6E1D6 (quá hạn), cùng các sắc chữ đậm để đủ tương phản.</p>
+<section class="p-8"><h2 class="p-9">Năm giai đoạn trưởng thành (mỗi giai đoạn chạy 0–100%)</h2>
+<div class="p-10">
+<template data-each="stages" data-as="s"><div class="p-11"><template data-component="Tree" stage="{{s.n}}" size="{{s.size}}"></template><b class="p-12">{{s.name}}</b><span>{{s.range}}</span><span class="p-13">“{{s.hello}}”</span></div></template>
+</div>
+<h3 class="p-14">Bốn trạng thái tươi tốt</h3>
+<div class="p-15"><template data-each="states" data-as="h"><div class="p-16"><template data-component="Bubble" text="{{h.text}}" tone="{{h.tone}}" action="{{h.none}}"></template><template data-component="Tree" stage="{{ four }}" health="{{h.tone}}" size="{{ small }}"></template><b class="p-17">{{h.label}}</b></div></template></div>
+<h3 class="p-14">Ba loại cây × năm giai đoạn</h3>
+<div class="p-18">Cây xanh lá · Tiếng Anh, Khoa học</div><div class="p-19"><template data-component="Tree" variant="anh" stage="{{ n1 }}" size="{{ small }}"></template><template data-component="Tree" variant="anh" stage="{{ n2 }}" size="{{ small }}"></template><template data-component="Tree" variant="anh" stage="{{ n3 }}" size="{{ small }}"></template><template data-component="Tree" variant="anh" stage="{{ n4 }}" size="{{ small }}"></template><template data-component="Tree" variant="anh" stage="{{ n5 }}" size="{{ small }}"></template></div>
+<div class="p-18">Hoa hướng dương · Toán</div><div class="p-19"><template data-component="Tree" variant="toan" stage="{{ n1 }}" size="{{ small }}"></template><template data-component="Tree" variant="toan" stage="{{ n2 }}" size="{{ small }}"></template><template data-component="Tree" variant="toan" stage="{{ n3 }}" size="{{ small }}"></template><template data-component="Tree" variant="toan" stage="{{ n4 }}" size="{{ small }}"></template><template data-component="Tree" variant="toan" stage="{{ n5 }}" size="{{ small }}"></template></div>
+<div class="p-18">Sen đá · Tiếng Việt</div><div class="p-19"><template data-component="Tree" variant="viet" stage="{{ n1 }}" size="{{ small }}"></template><template data-component="Tree" variant="viet" stage="{{ n2 }}" size="{{ small }}"></template><template data-component="Tree" variant="viet" stage="{{ n3 }}" size="{{ small }}"></template><template data-component="Tree" variant="viet" stage="{{ n4 }}" size="{{ small }}"></template><template data-component="Tree" variant="viet" stage="{{ n5 }}" size="{{ small }}"></template></div>
+<h3 class="p-20">Phản hồi tương tác</h3><button class="p-21" onClick="{{replay}}">Phát hiệu ứng</button><div class="p-22"><div><template data-component="Tree" variant="anh" stage="{{ n4 }}" effect="celebrate" wave="{{plays}}" size="{{ big }}"></template><br>Hoàn thành bài: cây vui mừng</div><div><template data-component="Tree" variant="viet" stage="{{ n3 }}" effect="water" wave="{{plays}}" size="{{ big }}"></template><br>Đạt điểm cao: được tưới nước</div><div><template data-component="Tree" variant="anh" stage="{{ n5 }}" effect="levelup" wave="{{plays}}" size="{{ big }}"></template><br>Lên giai đoạn mới: ra hoa rực rỡ</div></div></section>
+<div class="p-23">
+<section class="p-24"><h2 class="p-25">Quy tắc phát triển (cấu hình mẫu)</h2><b>Trưởng thành</b><br>Nộp đúng hạn +5 · Điểm 8 đến dưới 9 thưởng +2 · Điểm từ 9 thưởng +5<br>Tự luyện +2 · Mỗi 3 bài đúng hạn liên tiếp +3 (đề xuất)<br>Quá hạn chưa nộp −3, không tụt giai đoạn, không xuống dưới 0%<br>Điểm thấp hoặc trả lời sai: không trừ<br>Giai đoạn cuối: mỗi 25 điểm vượt 100% mở một trang trí (đề xuất)<br><b>Tươi tốt, 20–100 (đề xuất)</b><br>Bỏ lỡ −25 · Nộp bài hoặc nộp bù +25 · Tự luyện +15<br>Từ 80 khỏe · 60–79 cần chăm sóc · 40–59 khát nước · dưới 40 héo<br>Không giảm vì vắng đăng nhập. Mỗi khoản chỉ tính một lần.</section>
+<section class="p-24"><h2 class="p-25">Quan hệ dữ liệu</h2>User → Student hoặc Teacher<br>Teacher 1–n Class<br>Student n–n Class, qua ClassMember<br>ClassMember 1–1 ClassTree: mỗi học sinh một cây cho mỗi lớp<br>ClassTree 1–n TreeActivity (lưu lý do, điểm cộng trừ, thời gian)<br>ClassMember 1–n LearningProgress<br>Class 1–n Assignment 1–n Question<br>Student + Assignment 1–n Submission 1–n Answer<br>Submission 1–0..1 Grade; Submission 1–n Feedback<br>User 1–n Notification</section>
+</div>
+</div>
+<div class="p-26">Your text here</div><svg class="p-27" width="153" height="12" viewBox="0 0 153 12" preserveAspectRatio="none"><path d="M153.1 12 C101.6 12 50.9 6.4 0 0" vector-effect="non-scaling-stroke"></path></svg><svg class="p-28" width="54" height="7" viewBox="0 0 54 7" preserveAspectRatio="none"><path d="M0 7 C19.8 7 35.4 6.5 54 0" vector-effect="non-scaling-stroke"></path></svg>
+</template>
+
+<script src="../../js/runtime.js"></script>
+<script src="../../js/components/tree.js"></script>
+<script src="../../js/components/bubble.js"></script>
+<script src="design-system.js"></script>
+</body>
+</html>
