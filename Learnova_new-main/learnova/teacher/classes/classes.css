@@ -1,0 +1,7 @@
+.cl-stats { grid-template-columns: repeat(4, 1fr); }
+.cl-table { margin-top: var(--space-4); }
+.cl-table td:first-child { font-weight: var(--fw-semibold); }
+.cl-table td.code { color: var(--color-muted); }
+.cl-table small { display: block; color: var(--color-muted); }
+.cl-foot { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-4); }
+@media (max-width: 960px) { .cl-stats { grid-template-columns: 1fr 1fr; } }

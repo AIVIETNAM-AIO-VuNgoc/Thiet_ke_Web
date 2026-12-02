@@ -1,0 +1,26 @@
+<section class="page-qb">
+  <div class="toolbar">
+    <input class="input grow" id="qb-search" type="search" placeholder="Tìm theo từ khóa hoặc nội dung câu hỏi...">
+    <select class="select" id="qb-subject"><option value="">Môn: Tất cả</option></select>
+    <select class="select" id="qb-grade"><option value="">Khối: Tất cả</option></select>
+    <select class="select" id="qb-level"><option value="">Mức độ: Tất cả</option><option>Nhận biết</option><option>Thông hiểu</option><option>Vận dụng</option></select>
+    <button class="btn btn-primary" id="qb-add">+ Tạo câu hỏi</button>
+  </div>
+  <div class="tabs qb-tabs" id="qb-tabs">
+    <button class="is-active" data-tab="all">Tất cả <span id="qb-n-all"></span></button>
+    <button data-tab="mine">Của tôi <span id="qb-n-mine"></span></button>
+    <button data-tab="fav">Yêu thích <span id="qb-n-fav">0</span></button>
+  </div>
+  <div class="qb-layout">
+    <div class="card">
+      <div class="table-wrap">
+        <table class="table qb-table">
+          <thead><tr><th>Câu hỏi</th><th>Môn</th><th>Khối</th><th>Chủ đề</th><th>Mức độ</th><th>Dạng</th></tr></thead>
+          <tbody id="qb-body"></tbody>
+        </table>
+      </div>
+      <div class="qb-foot"><span class="muted" id="qb-range"></span><div class="pagination" id="qb-pages"></div></div>
+    </div>
+    <aside class="card qb-preview" id="qb-preview"></aside>
+  </div>
+</section>

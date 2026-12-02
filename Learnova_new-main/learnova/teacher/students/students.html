@@ -1,0 +1,25 @@
+<section class="page-students">
+  <div class="toolbar">
+    <select class="select" id="st-class"></select>
+    <input class="input grow" id="st-search" type="search" placeholder="Tìm theo tên, mã học sinh, tên hoặc số điện thoại phụ huynh...">
+    <select class="select" id="st-link"><option value="">Phụ huynh: Tất cả</option><option value="linked">Đã liên kết</option><option value="pending">Chờ xác nhận</option><option value="none">Chưa liên kết</option></select>
+    <button class="btn btn-primary" id="st-add">+ Thêm học sinh</button>
+  </div>
+  <div class="stat-grid st-stats" id="st-stats"></div>
+  <div class="card">
+    <h2 class="card-title">Danh sách học sinh</h2>
+    <div class="table-wrap st-table">
+      <table class="table">
+        <thead><tr><th>Họ và tên</th><th>Mã học sinh</th><th>Ngày sinh</th><th>Phụ huynh</th><th>Liên hệ</th><th>Liên kết</th><th></th></tr></thead>
+        <tbody id="st-body"></tbody>
+      </table>
+    </div>
+    <div class="st-foot"><span class="muted" id="st-range"></span><div class="pagination" id="st-pages"></div></div>
+  </div>
+
+  <dialog class="dialog" id="st-dialog" aria-labelledby="st-d-title">
+    <div class="dialog-head"><div><h2 id="st-d-title"></h2><p class="card-sub" id="st-d-sub"></p></div><button class="dialog-x" data-close aria-label="Đóng">×</button></div>
+    <div class="dialog-body" id="st-d-body"></div>
+    <div class="dialog-foot" id="st-d-foot"></div>
+  </dialog>
+</section>
