@@ -11,6 +11,9 @@ export { activeClasses } from './data.js';
 export function goAssignments(preset) {
   sessionStorage.setItem('learnova.asg.preset', JSON.stringify(preset)); location.hash = '#/assignments';
 }
+export function goResults(preset) {
+  sessionStorage.setItem('learnova.results.preset', JSON.stringify(preset)); location.hash = '#/results';
+}
 export function classTabs(root, page, getClass) {
   const nav = document.createElement('nav'); nav.className = 'tabs class-context-tabs'; nav.setAttribute('aria-label', 'Nội dung lớp học');
   nav.innerHTML = `<button class="${page === 'students' ? 'is-active' : ''}" data-context="students">Học sinh</button><button class="${page === 'assignments' ? 'is-active' : ''}" data-context="assignments">Bài đã giao</button>`;
@@ -42,8 +45,8 @@ for (const r of JOINED) {
     Object.assign(SUBMISSIONS.find(x => x.assignmentId === r.assignmentId && x.studentId === r.studentId), g, {graded:true});
   }
 }
-export function saveGrade(row, score, comment) {
-  const grades = readStore('learnova.grades', {}), value = {score, comment, graded:true};
+export function saveGrade(row, score, comment, { automatic = false } = {}) {
+  const grades = readStore('learnova.grades', {}), value = {score, comment, graded:true, autoGraded:automatic};
   grades[`${row.assignmentId}:${row.studentId}`] = value;
   if (!writeStore('learnova.grades', grades)) return false;
   Object.assign(row, value);

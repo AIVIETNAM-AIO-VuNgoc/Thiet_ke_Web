@@ -153,8 +153,8 @@ test("Database: schema và seed nạp được, khớp dữ liệu giao diện",
     return t.skip("Phiên bản Node này chưa có node:sqlite");
   }
   const db = new sqlite.DatabaseSync(":memory:");
-  db.exec(await readFile(new URL("database/schema.sql", root), "utf8"));
-  db.exec(await readFile(new URL("database/seed.sql", root), "utf8"));
+  db.exec(await readFile(new URL("assets/database/schema.sql", root), "utf8"));
+  db.exec(await readFile(new URL("assets/database/seed.sql", root), "utf8"));
   const one = (sql) => Object.values(db.prepare(sql).get())[0];
   assert.equal(one("SELECT COUNT(*) FROM students"), data.STUDENTS.length);
   assert.equal(one("SELECT COUNT(*) FROM assignments"), ASSIGNMENTS.length);

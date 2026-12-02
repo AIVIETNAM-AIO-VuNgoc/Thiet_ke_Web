@@ -2,6 +2,7 @@ import { attentionLabel } from "../../assets/js/prefs.js";
 import {
   activeClasses,
   goAssignments,
+  goResults,
   readStore,
   writeStore,
   submissionSeries,
@@ -212,7 +213,7 @@ export function init(root) {
     if (b.hasAttribute("data-create")) return goAssignments({ open: "create" });
     if (b.hasAttribute("data-grade-next")) {
       const next = pendingGradingList()[0];
-      if (next) goAssignments({ assignmentId: next.a.id, open: "grade" });
+      if (next) goResults({ assignmentId: next.a.id });
       else window.Learnova.toast("Không còn bài chờ chấm.");
       return;
     }
@@ -225,7 +226,7 @@ export function init(root) {
       return;
     }
     if (b.dataset.assignment)
-      return goAssignments({
+      return (b.dataset.mode === "grade" || b.dataset.mode === "submission" ? goResults : goAssignments)({
         assignmentId: b.dataset.assignment,
         studentId: b.dataset.student,
         open: b.dataset.mode,

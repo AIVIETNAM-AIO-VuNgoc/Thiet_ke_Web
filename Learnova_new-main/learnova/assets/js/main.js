@@ -3,6 +3,8 @@ import "./learning.js";
 // Nạp prefs.js cũng áp dụng cỡ chữ đã lưu ngay khi tải trang.
 import { needsAttention } from "./prefs.js";
 import { setWatchRule } from "./data.js";
+import { hydrateAssignmentsExt } from "../../teacher/assignments/flows.js";
+import { synchronizeAutomaticGrades } from "./results-data.js";
 
 setWatchRule((avg, overdue) => needsAttention(avg, overdue));
 
@@ -73,6 +75,8 @@ async function renderRoute() {
 
   cleanup?.();
   cleanup = null;
+  hydrateAssignmentsExt();
+  synchronizeAutomaticGrades();
   const base = route.base ?? `teacher/${dir}/${dir}`;
   mount.innerHTML = await fetch(url(`${base}.html`)).then((r) => r.text());
   document.getElementById("page-css").href = url(`${base}.css`);

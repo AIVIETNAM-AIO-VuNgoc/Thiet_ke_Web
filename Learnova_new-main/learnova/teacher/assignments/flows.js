@@ -16,6 +16,7 @@ import {
   activeClasses,
   createAssignment,
 } from "../../assets/js/learning.js";
+import { assignmentGrading } from "../../assets/js/results-data.js";
 
 const ASG_EXT_KEY = "learnova.asg.ext";
 const SAMPLE_REFS = [
@@ -59,10 +60,9 @@ function injectAsgStyles() {
 
     /* Cụm thông tin & form */
     .asg-info-box {
-      background: var(--color-surface, #ffffff);
-      border: 1px solid var(--color-border, #e5e7eb);
-      border-radius: 12px;
-      padding: 16px 18px;
+      background: transparent;
+      border: 0;
+      padding: 0;
       margin-bottom: 16px;
     }
     .asg-info-box-title {
@@ -70,8 +70,7 @@ function injectAsgStyles() {
       font-weight: 700;
       color: var(--color-text, #0f172a);
       margin: 0 0 14px 0;
-      padding-bottom: 9px;
-      border-bottom: 1px solid var(--color-border, #e5e7eb);
+      padding-bottom: 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -199,6 +198,7 @@ export function hydrateAssignmentsExt() {
 }
 
 export function persistAssignmentExt(asg) {
+  asg.grading = assignmentGrading(asg);
   try {
     const extMap = JSON.parse(localStorage.getItem(ASG_EXT_KEY) || "{}");
     extMap[asg.id] = asg;
@@ -287,7 +287,7 @@ function exportAssignmentToPdfWindow(asg, qList) {
   <body>
     <div class="header">
       <h1>${esc(asg.title)}</h1>
-      <div class="meta">Môn: ${esc(subjectName(asg.subject))} · Loại: ${esc(asg.kind)} · Thời gian: ${asg.duration || 45} phút · Tổng số: ${qList.length} câu</div>
+      <div class="meta">Môn: ${esc(subjectName(asg.subject))} · Loại: ${esc(asg.kind)} · Thời gian: ${asg.duration ? `${Number(asg.duration)} phút` : "Chưa thiết lập"} · Tổng số: ${qList.length} câu</div>
     </div>
     <div class="student-box">
       <span>Họ và tên học sinh: ....................................................</span>
@@ -324,7 +324,7 @@ export function mountAssignmentFlows(
   };
 
   // =========================================================================
-  // TẠO BÀI MỚI (4 BƯỚC - KHÔNG BẮT BUỘC NHẬP/CHỌN)
+  // TẠO BÀI MỚI: giữ trống thiết lập, kiểm tra đầy đủ trước khi giao.
   // =========================================================================
   function openWizard(editAsg = null, preselectedQuestionIds = []) {
     const isEdit = Boolean(editAsg);
@@ -352,22 +352,22 @@ export function mountAssignmentFlows(
       description: editAsg?.description || editAsg?.instructions || "",
       questions: initialQuestions,
       questionCount: editAsg?.questionCount || "",
-      duration: editAsg?.duration || 45,
-      start: toLocalDT(editAsg?.start, "07:00"),
-      due: toLocalDT(editAsg?.due, "23:59"),
-      allowRetry: Boolean(editAsg?.allowRetry),
-      maxAttempts: editAsg?.maxAttempts || 2,
+      duration: editAsg?.duration ?? "",
+      start: editAsg?.start ? toLocalDT(editAsg.start, "07:00") : "",
+      due: editAsg?.due ? toLocalDT(editAsg.due, "23:59") : "",
+      allowRetry: editAsg?.allowRetry ?? null,
+      maxAttempts: editAsg?.maxAttempts ?? "",
       showAnswers:
         editAsg?.showAnswers !== undefined
           ? Boolean(editAsg.showAnswers)
-          : true,
-      resultPolicy: editAsg?.resultPolicy || "immediate",
+          : false,
+      resultPolicy: editAsg?.resultPolicy || "",
       classIds: editAsg?.classIds ? [...editAsg.classIds] : [],
       shuffle: Boolean(editAsg?.shuffle),
       password: editAsg?.password || "",
     };
 
-    const validateStep = (step) => {
+    const validateStep = (step, publishing = false) => {
       const errs = [];
       if (step === 1) {
         if (!wState.title.trim()) {
@@ -387,7 +387,24 @@ export function mountAssignmentFlows(
           errs.push("Có câu hỏi chưa nhập nội dung.");
         }
       }
-      // Bước 3 (Thiết lập): cho qua không bắt buộc chọn lớp hay nhập thêm
+      if (step === 3) {
+        if (wState.questionCount !== "" && (!Number.isInteger(Number(wState.questionCount)) || Number(wState.questionCount) < 1 || Number(wState.questionCount) > wState.questions.length))
+          errs.push(`Số câu hiển thị phải là số nguyên từ 1 đến ${wState.questions.length}.`);
+        if (wState.duration !== "" && (!Number.isInteger(Number(wState.duration)) || Number(wState.duration) < 1))
+          errs.push("Thời gian làm bài phải là số phút nguyên lớn hơn 0.");
+        if (wState.start && wState.due && wState.due <= wState.start)
+          errs.push("Hạn nộp phải sau thời gian bắt đầu.");
+        if (wState.allowRetry === true && (wState.maxAttempts !== "" || publishing) && (!Number.isInteger(Number(wState.maxAttempts)) || Number(wState.maxAttempts) < 2))
+          errs.push("Vui lòng nhập số lần làm lại tối đa, là số nguyên từ 2 trở lên.");
+        if (publishing) {
+          if (wState.duration === "") errs.push("Vui lòng nhập thời gian làm bài.");
+          if (!wState.start) errs.push("Vui lòng chọn thời gian bắt đầu.");
+          if (!wState.due) errs.push("Vui lòng chọn hạn nộp bài.");
+          if (wState.allowRetry === null) errs.push("Vui lòng chọn có cho phép làm lại hay không.");
+          if (!wState.resultPolicy) errs.push("Vui lòng chọn quyền xem kết quả.");
+          if (!wState.classIds.length) errs.push("Vui lòng chọn ít nhất một lớp để giao bài.");
+        }
+      }
       return errs;
     };
 
@@ -491,7 +508,7 @@ export function mountAssignmentFlows(
             <h4 class="asg-info-box-title">Thiết lập thời gian &amp; lớp áp dụng</h4>
             <div class="asg-grid-2">
               <label>Số lượng câu hỏi hiển thị (tổng đang có: ${wState.questions.length})
-                <input class="input" id="w-qcount" type="number" min="1" max="${Math.max(1, wState.questions.length)}" value="${esc(wState.questionCount)}" placeholder="Mặc định lấy tất cả (${wState.questions.length} câu)">
+                <input class="input" id="w-qcount" type="number" min="1" max="${Math.max(1, wState.questions.length)}" value="${esc(wState.questionCount)}" placeholder="Để trống để hiển thị toàn bộ đề">
               </label>
               <label>Thời gian làm bài (phút)
                 <input class="input" id="w-duration" type="number" min="1" value="${esc(wState.duration)}">
@@ -504,8 +521,9 @@ export function mountAssignmentFlows(
               </label>
               <label>Cho phép làm lại
                 <select class="select" id="w-retry">
-                  <option value="no" ${!wState.allowRetry ? "selected" : ""}>Không cho làm lại (1 lần)</option>
-                  <option value="yes" ${wState.allowRetry ? "selected" : ""}>Cho phép làm lại</option>
+                  <option value="" ${wState.allowRetry === null ? "selected" : ""}>Chọn quyền làm lại</option>
+                  <option value="no" ${wState.allowRetry === false ? "selected" : ""}>Không cho làm lại</option>
+                  <option value="yes" ${wState.allowRetry === true ? "selected" : ""}>Cho phép làm lại</option>
                 </select>
               </label>
               <label>Số lần làm lại tối đa
@@ -513,6 +531,7 @@ export function mountAssignmentFlows(
               </label>
               <label>Quyền xem kết quả
                 <select class="select" id="w-result-policy">
+                  <option value="" ${!wState.resultPolicy ? "selected" : ""}>Chọn quyền xem kết quả</option>
                   <option value="immediate" ${wState.resultPolicy === "immediate" ? "selected" : ""}>Xem ngay sau khi nộp</option>
                   <option value="after_due" ${wState.resultPolicy === "after_due" ? "selected" : ""}>Xem sau hạn nộp</option>
                   <option value="none" ${wState.resultPolicy === "none" ? "selected" : ""}>Không cho xem kết quả</option>
@@ -545,7 +564,7 @@ export function mountAssignmentFlows(
           ? `Lớp: ${wState.classIds.map((id) => CLASSES.find((c) => c.id === id)?.name || id).join(", ")}`
           : "Chưa chọn lớp";
         const displayTitle = wState.title.trim() || "Bài chưa đặt tên";
-        const displayDuration = Number(wState.duration) || 45;
+        const displayDuration = wState.duration === "" ? "Chưa nhập" : `${Number(wState.duration)} phút`;
         const startText = wState.start ? wState.start.replace("T", " ") : "—";
         const dueText = wState.due ? wState.due.replace("T", " ") : "—";
 
@@ -555,10 +574,10 @@ export function mountAssignmentFlows(
             <div><b>Tên bài:</b> ${esc(displayTitle)}</div>
             <div><b>Phân loại:</b> ${esc(wState.kind)} · ${esc(subjectName(wState.subject))} · Lớp ${esc(wState.grade)} ${wState.topic ? `· Chủ đề: ${esc(wState.topic)}` : ""}</div>
             <div><b>Số lượng câu hỏi:</b> ${wState.questions.length} câu ${wState.questionCount ? `(hiển thị ${wState.questionCount} câu)` : ""}</div>
-            <div><b>Thời gian làm bài:</b> ${displayDuration} phút</div>
+            <div><b>Thời gian làm bài:</b> ${displayDuration}</div>
             <div><b>Thời gian mở &amp; Hạn nộp:</b> Từ ${esc(startText)} đến ${esc(dueText)}</div>
-            <div><b>Làm lại:</b> ${wState.allowRetry ? `Cho phép (tối đa ${wState.maxAttempts} lần)` : "Không cho làm lại"}</div>
-            <div><b>Xem đáp án &amp; kết quả:</b> ${wState.showAnswers ? "Cho xem đáp án/lời giải" : "Ẩn đáp án"} · ${policyMap[wState.resultPolicy]}</div>
+            <div><b>Làm lại:</b> ${wState.allowRetry === null ? "Chưa chọn" : wState.allowRetry ? `Cho phép (tối đa ${wState.maxAttempts || "chưa nhập"} lần)` : "Không cho làm lại"}</div>
+            <div><b>Xem đáp án &amp; kết quả:</b> ${wState.showAnswers ? "Cho xem đáp án/lời giải" : "Ẩn đáp án"} · ${policyMap[wState.resultPolicy] || "Chưa chọn quyền xem kết quả"}</div>
             <div><b>Lớp nhận bài:</b> ${esc(targetLabel)}</div>
           </div>`;
       }
@@ -788,7 +807,7 @@ export function mountAssignmentFlows(
               <button class="dialog-x" data-sub-close type="button">×</button>
             </div>
             <div class="dialog-body">
-              <p class="muted">${esc(subjectName(wState.subject))} · Lớp ${esc(wState.grade)} · Thời gian: ${Number(wState.duration) || 45} phút · Tổng số: ${wState.questions.length} câu</p>
+              <p class="muted">${esc(subjectName(wState.subject))} · Lớp ${esc(wState.grade)} · Thời gian: ${wState.duration === "" ? "Chưa thiết lập" : `${Number(wState.duration)} phút`} · Tổng số: ${wState.questions.length} câu</p>
               ${wState.description ? `<p><i>${esc(wState.description)}</i></p>` : ""}
               <hr>
               ${
@@ -883,11 +902,11 @@ export function mountAssignmentFlows(
           wState.due = e.target.value;
         });
         dlg.querySelector("#w-retry").addEventListener("change", (e) => {
-          wState.allowRetry = e.target.value === "yes";
+          wState.allowRetry = e.target.value === "" ? null : e.target.value === "yes";
           dlg.querySelector("#w-max-attempts").disabled = !wState.allowRetry;
         });
         dlg.querySelector("#w-max-attempts").addEventListener("input", (e) => {
-          wState.maxAttempts = +e.target.value;
+          wState.maxAttempts = e.target.value === "" ? "" : +e.target.value;
         });
         dlg
           .querySelector("#w-result-policy")
@@ -926,10 +945,16 @@ export function mountAssignmentFlows(
       });
 
       const finalizeWizard = (asDraft) => {
+        const errors = validateStep(3, !asDraft);
+        if (errors.length) {
+          wState.step = 3;
+          renderWizard(errors);
+          return;
+        }
         const finalTitle = wState.title.trim() || "Bài chưa đặt tên";
-        const finalDuration = Number(wState.duration) || 45;
-        const finalStart = wState.start || toLocalDT("", "07:00");
-        const finalDue = wState.due || toLocalDT("", "23:59");
+        const finalDuration = wState.duration === "" ? null : Number(wState.duration);
+        const finalStart = wState.start;
+        const finalDue = wState.due;
         const instructionsText =
           wState.description.trim() ||
           wState.questions.map((q, i) => `Câu ${i + 1}: ${q.q}`).join("\n");
@@ -964,7 +989,7 @@ export function mountAssignmentFlows(
             start: finalStart,
             due: finalDue,
             allowRetry: wState.allowRetry,
-            maxAttempts: Number(wState.maxAttempts) || 2,
+            maxAttempts: wState.allowRetry === true && wState.maxAttempts !== "" ? Number(wState.maxAttempts) : null,
             showAnswers: wState.showAnswers,
             resultPolicy: wState.resultPolicy,
             targetType: "class",
@@ -1131,9 +1156,9 @@ export function mountAssignmentFlows(
       kind: asg.kind || "Bài kiểm tra",
       grade: String(asg.grade || "1"),
       topic: asg.topic || "",
-      duration: asg.duration || 45,
-      start: toLocalDT(asg.start, "07:00"),
-      due: toLocalDT(asg.due, "23:59"),
+      duration: asg.duration ?? "",
+      start: asg.start ? toLocalDT(asg.start, "07:00") : "",
+      due: asg.due ? toLocalDT(asg.due, "23:59") : "",
       description: asg.description || asg.instructions || "",
       questions: resolveQuestionsList(asg),
     };
@@ -1150,7 +1175,7 @@ export function mountAssignmentFlows(
       const topInp = dlg.querySelector("#det-topic");
       if (topInp) editState.topic = topInp.value;
       const durInp = dlg.querySelector("#det-duration");
-      if (durInp) editState.duration = Number(durInp.value) || 45;
+      if (durInp) editState.duration = durInp.value === "" ? null : Number(durInp.value);
       const stInp = dlg.querySelector("#det-start");
       if (stInp) editState.start = stInp.value;
       const dueInp = dlg.querySelector("#det-due");
