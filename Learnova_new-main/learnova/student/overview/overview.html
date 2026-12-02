@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tổng quan học sinh · Learnova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../css/tokens.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/components.css">
+<link rel="stylesheet" href="overview.css">
+</head>
+<body>
+<div id="app"></div>
+
+<template id="page-template">
+<div class="p-1 app-shell">
+<aside class="sidebar"><template data-component="Sidebar" active="home"></template></aside>
+<div class="topbar"><template data-component="Topbar" heading="{{greeting}}" sub="4 lớp đang tham gia"></template></div>
+<main class="p-3 app-main">
+<div class="p-4">
+
+<template data-if="showNotice"><section class="p-5 overview-notice" aria-label="Thông báo cần chú ý">
+<span class="overview-notice-icon" aria-hidden="true">!</span>
+<div class="overview-notice-copy"><div class="p-7">Luyện tập bảng nhân 7 · Toán 3A</div><div class="p-8">Đã làm 3/6 câu · Hạn ngày mai, 20:00</div></div>
+<a class="p-9" href="../do-assignment/do-assignment.html">Làm ngay</a>
+<button type="button" class="overview-notice-close" onClick="{{dismissNotice}}" aria-label="Đóng thông báo" title="Đóng thông báo">×</button>
+</section></template>
+
+<nav class="overview-quick-actions" aria-label="Thao tác nhanh">
+<a class="overview-quick overview-quick-primary" href="../do-assignment/do-assignment.html"><span class="overview-quick-icon" aria-hidden="true">▶</span><span><strong>Làm bài ngay</strong><small>Làm ngay cho nóng</small></span></a>
+<a class="overview-quick" href="../results/results.html"><span class="overview-quick-icon" aria-hidden="true">✓</span><span><strong>Bài đã chấm</strong><small>Xem điểm và nhận xét của thầy cô</small></span></a>
+<a class="overview-quick" href="../analytics/analytics.html"><span class="overview-quick-icon" aria-hidden="true">↗</span><span><strong>Phân tích học tập</strong><small>Nhìn lại từng bước tiến bộ</small></span></a>
+</nav>
+
+<section class="p-30" aria-label="Thống kê nhanh">
+<a class="p-31" href="../results/results.html"><div class="p-32">Bài đã hoàn thành</div><strong class="p-33">8</strong><small>Trong tuần này</small></a>
+<a class="p-31" href="../results/results.html"><div class="p-32">Nộp đúng hạn</div><strong class="p-33">88%</strong><small>7 trong 8 bài đã hoàn thành</small></a>
+<a class="p-31" href="../results/results.html"><div class="p-32">Điểm trung bình</div><strong class="p-33">8,4</strong><small>Từ các bài đã được chấm</small></a>
+<a class="p-31" href="../assignments/assignments.html"><div class="p-32">Bài chưa hoàn thành</div><strong class="p-33">4</strong><small>1 bài đang làm dở</small></a>
+<a class="p-31" href="../classes/classes.html"><div class="p-32">Cây khỏe mạnh</div><strong class="p-33">3/4</strong><small>1 cây cần được chăm sóc</small></a>
+</section>
+
+<section class="p-10">
+<div class="p-11">
+<div><h2 class="p-12 section-title">Khu vườn của em</h2><p class="p-13">Chạm vào một cây để chào bạn ấy nhé.</p></div>
+<div class="p-14"><span class="p-15">3 cây khỏe mạnh</span><span class="p-16">1 cây cần chăm sóc</span></div>
+</div>
+<div class="p-17">
+<template data-each="trees" data-as="t">
+<article style="border-radius: 16px; background: {{t.bg}}; border: 2px solid {{t.ring}}; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: start">
+<div class="p-18">
+<span style="flex: none; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: #FCFAF4; color: {{t.tagColor}}">{{t.status}}</span>
+<div role="status" aria-label="Lời nhắn của cây {{t.name}}" style="position: relative; flex: 1 1 0; max-width: 62%; box-sizing: border-box; padding: 10px 12px; border-radius: 18px; background: #FFFFFF; border: 2px solid {{t.bubbleBorder}}; font-size: 13px; line-height: 1.5; text-align: center">{{t.hello}}<span aria-hidden="true" style="position: absolute; left: 22px; bottom: -9px; width: 14px; height: 14px; background: #FFFFFF; border-right: 2px solid {{t.bubbleBorder}}; border-bottom: 2px solid {{t.bubbleBorder}}; transform: rotate(45deg) skew(8deg, 8deg)"></span></div>
+</div>
+<button class="p-19" onClick="{{t.pick}}" aria-label="{{t.open}}" aria-pressed="{{t.on}}"><template data-component="Tree" variant="{{t.variant}}" stage="{{t.stage}}" health="{{t.health}}" wave="{{t.wave}}" effect="{{t.effect}}" size="{{t.size}}"></template></button>
+<div class="p-20">{{t.name}}</div>
+<div class="p-21">{{t.stageName}} · {{t.pct}}%</div>
+<div class="p-22" role="img" aria-label="{{t.bar}}"><div style="width: {{t.pct}}%; height: 8px; border-radius: 4px; background: #286B4E"></div></div>
+<div class="p-23">
+<a class="p-24" href="{{t.dropHref}}" onClick="{{t.doWork}}" onMouseEnter="{{t.hoverOn}}" onMouseLeave="{{t.hoverOff}}" onFocus="{{t.hoverOn}}" onBlur="{{t.hoverOff}}" aria-label="Làm bài ngay, lớp {{t.name}}"><svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><path d="M11 2C11 2 3 11 3 16.500a8 8 0 0 0 16 0C19 11 11 2 11 2z" fill="#E3F2F8" stroke="#FCFAF4" stroke-width="1.5"/><path d="M7.500 16a3.500 3.500 0 0 0 3 3.500" stroke="#5FA8D3" stroke-width="2" fill="none" stroke-linecap="round"/></svg><template data-if="t.hover"><span class="p-25" role="tooltip">Làm bài ngay</span></template></a>
+<button onClick="{{t.toggleInfo}}" aria-expanded="{{t.infoOpen}}" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 2px solid #9DBFA6; background: {{t.infoBg}}; color: #1F573F; font: 600 13px 'Be Vietnam Pro', sans-serif; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#286B4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>Tiến độ</button>
+<a class="p-26" href="../class-detail/class-detail.html">Vào lớp</a>
+</div>
+<template data-if="t.noWork"><p class="p-27" role="status">Không có bài tập mới, bạn vui lòng đợi thêm nhé.</p></template>
+<template data-if="t.infoOpen"><p class="p-28" role="status"><b>{{t.name}}</b><br>Trưởng thành {{t.pct}}%<br>{{t.info}}</p></template>
+</article>
+</template>
+</div>
+<p class="p-29">Tuần này bạn đã hoàn thành đúng hạn 3 bài, nhiều hơn tuần trước 1 bài!</p>
+</section>
+
+
+
+<div class="p-34">
+<section class="p-35">
+<div class="p-36"><h2 class="p-37 section-title">Nhiệm vụ cần làm</h2><a class="p-38" href="../assignments/assignments.html">Xem tất cả</a></div>
+<template data-each="tasks" data-as="k">
+<div class="p-39">
+<div class="p-40"><span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 10px; background: {{k.bg}}; color: {{k.fg}}">{{k.group}}</span><div class="p-41">{{k.name}}</div><div class="p-42">{{k.meta}}<br>{{k.dates}}</div></div>
+<a class="p-43" href="{{k.href}}">{{k.cta}}</a>
+</div>
+</template>
+</section>
+<section class="p-35">
+<div class="p-36"><h2 class="p-37 section-title">Thông báo</h2><a class="p-38" href="../notifications/notifications.html">Xem tất cả</a></div>
+<template data-each="notices" data-as="n"><div class="p-44"><span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 10px; background: {{n.bg}}; color: {{n.fg}}">{{n.kind}}</span><div class="p-41">{{n.t}}</div><div class="p-42">{{n.d}}</div></div></template>
+</section>
+</div>
+</div>
+</main>
+</div>
+</template>
+
+<script src="../../js/runtime.js"></script>
+<script src="../../js/components/tree.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/components/topbar.js"></script>
+<script src="overview.js"></script>
+</body>
+</html>

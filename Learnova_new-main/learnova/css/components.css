@@ -1,0 +1,88 @@
+@import url("shell.css");
+@import url("teacher-chrome.css");
+
+/* Kiểu của các thành phần dùng chung: Sidebar, Topbar, Tree, Bubble */
+.c-tree-1 { position: absolute; left: 0; top: 0; pointer-events: none; }
+.c-tree-2 { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.c-sidebar-3 { font-family: 'Be Vietnam Pro', sans-serif; color: #26372E; background: var(--color-chrome); height: 100%; min-height: 100%; box-sizing: border-box; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; }
+.c-sidebar-4 { display: flex; align-items: center; padding: 4px 8px 18px; }
+.c-sidebar-logo { display: block; width: 100%; max-width: 224px; height: auto; }
+.c-sidebar-7 { font-size: 12px; }
+.c-sidebar-8 { margin: 20px 8px 0; font-size: 13px; line-height: 1.6; color: #4A594F; }
+.c-topbar-9 { position: relative; z-index: 20; font-family: 'Be Vietnam Pro', sans-serif; color: #26372E; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 28px; min-height: var(--topbar-h); }
+.c-topbar-10 { display: flex; align-items: center; gap: 14px; }
+.c-topbar-11 { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: 1px solid #286B4E; background: #FCFAF4; color: #1F573F; font-size: 14px; font-weight: 600; text-decoration: none; }
+.c-topbar-12 { font-size: 13px; color: #55655B; }
+.c-topbar-13 { margin: 2px 0 0; font-family: var(--font-page-title); font-size: 24px; font-weight: 400; letter-spacing: 0.01em; line-height: 1.25; }
+.c-topbar-14 { display: flex; align-items: center; gap: 10px; }
+.c-topbar-15 { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: #286B4E; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.c-topbar-16 { position: relative; width: 44px; height: 44px; border-radius: 22px; background: #FCFAF4; display: flex; align-items: center; justify-content: center; }
+.c-topbar-17 { position: absolute; top: -2px; right: -2px; width: 18px; height: 18px; border-radius: 9px; background: #E9C58A; font-size: 11px; font-weight: 700; color: #26372E; display: flex; align-items: center; justify-content: center; }
+.c-topbar-18 { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 6px; border-radius: 24px; background: #FCFAF4; text-decoration: none; color: #26372E; }
+.c-topbar-19 { width: 36px; height: 36px; border-radius: 18px; background: #1F573F; color: #FCFAF4; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.c-topbar-20 { display: flex; flex-direction: column; }
+.c-topbar-21 { font-size: 14px; font-weight: 600; }
+.c-topbar-22 { font-size: 12px; color: #55655B; }
+.c-topbar-23 { position: absolute; top: calc(100% - 6px); right: 16px; width: min(360px, calc(100% - 32px)); box-sizing: border-box; padding: 18px; border-radius: 18px; background: #FCFAF4; border: 2px solid #9DBFA6; font-size: 14px; line-height: 1.6; }
+.c-topbar-24 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.c-topbar-25 { font-size: 16px; }
+.c-topbar-26 { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #1F573F; font-weight: 600; cursor: pointer; }
+.c-topbar-27 { display: flex; flex-direction: column; gap: 8px; }
+.c-topbar-28 { min-height: 52px; padding: 6px 14px; text-align: left; border-radius: 12px; border: 1px solid #C9BF9F; background: #F2EDDF; color: #26372E; font-family: inherit; cursor: pointer; }
+.c-topbar-29 { font-size: 12px; color: #4A594F; }
+.c-topbar-30 { margin: 4px 0 10px; }
+.c-topbar-31 { padding: 10px 12px; border-radius: 12px; background: #E3EEE4; }
+.c-topbar-32 { display: block; margin-top: 12px; }
+.c-topbar-33 { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid #C9BF9F; font: inherit; }
+.c-topbar-34 { display: flex; gap: 8px; margin-top: 8px; }
+.c-topbar-35 { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #286B4E; background: #FCFAF4; color: #1F573F; font-weight: 600; cursor: pointer; }
+.c-topbar-36 { flex: 1; min-height: 44px; border-radius: 10px; border: 0; background: #286B4E; color: #FCFAF4; font-weight: 600; cursor: pointer; }
+.c-topbar-37 { margin: 8px 0 0; }
+.c-bubble-38 { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: 10px; background: #286B4E; color: #FCFAF4; font-weight: 600; text-decoration: none; }
+
+/* Nút mở/đóng menu trên thanh trên */
+.student-sidebar { display:flex; flex-direction:column; min-height:100%; flex:1; }
+.student-sidebar a { text-decoration:none; color:inherit; }
+.student-sidebar .sb-link.is-active { color:var(--color-on-primary); }
+.sb-nav-row { position:relative; display:flex; align-items:stretch; }
+.sb-nav-row .sb-link { flex:1; min-width:0; }
+.sb-nav-row.has-children .sb-link { padding-right:42px; }
+.sb-subtoggle { position:absolute; right:7px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:28px; height:28px; padding:0; border:0; border-radius:8px; background:var(--color-primary); color:#fff; cursor:pointer; opacity:0; transition:opacity .15s; }
+.sb-nav-row:hover .sb-subtoggle,.sb-subtoggle:focus-visible { opacity:1; }
+.sb-subtoggle:hover { background:var(--color-primary-dark); }
+.sb-subtoggle[aria-expanded="true"] svg { transform:rotate(180deg); }
+@media(hover:none){.sb-subtoggle{opacity:1}}
+.sb-child { display:block; padding:10px 12px 10px 26px; margin:4px 0 4px 12px; border-left:2px solid var(--color-primary-soft-border); font:500 14px var(--font-heading); border-radius:0 8px 8px 0; }
+.student-sidebar .sb-child.is-active { color:var(--color-primary-dark); background:var(--color-primary-soft); font-weight:700; }
+.topbar { background:var(--color-bg); padding:12px 16px 0; }
+.c-topbar-9.tb-surface { min-height:80px; padding:20px 24px; flex-wrap:nowrap; }
+.c-topbar-10 { min-width:0; }
+.c-topbar-13.tb-heading { color:var(--color-brand-heading); font-size:26px; letter-spacing:.03em; text-transform:uppercase; line-height:1.3; margin:4px 0 0; }
+.c-topbar-menu { width:32px!important; height:32px!important; min-width:32px; border-radius:50%!important; }
+.c-topbar-menu.tb-burger { background:var(--color-primary); color:var(--color-on-primary); border:0; }
+.tb-crumbs a,.tb-crumbs a:visited { color:var(--color-primary-dark); text-decoration:none; }
+.tb-crumbs a:hover { text-decoration:underline; }
+.footer-links a:visited,.footer-admin a:visited { color:inherit; }
+.c-topbar-15 { width:40px; height:40px; }
+.student-all-notices { display:block; padding:14px 18px; text-align:center; color:var(--color-primary); }
+.tb-notif-list strong,.tb-notif-list span { display:block; }
+.app-footer { background:var(--color-bg); }
+.app-footer a { color:inherit; text-decoration:none; }
+.legal-text { background:var(--color-surface); border-radius:var(--radius-lg); padding:24px; line-height:1.7; max-width:1100px; margin:auto; }
+.legal-text h2,.legal-text h3 { font-family:var(--font-heading); color:var(--color-primary); }
+.app-main .section-title,
+.app-main .legal-text h2,
+.app-main .legal-text h3 {
+  font-family:var(--font-heading);
+  font-size:calc(var(--fs-xl) + 2px);
+  font-weight:var(--fw-bold);
+  line-height:1.3;
+  letter-spacing:.01em;
+  color:var(--color-primary);
+  text-transform:uppercase;
+}
+.legal-text a { color:var(--color-primary); }
+.legal-text section { scroll-margin-top:130px; }
+#settings { scroll-margin-top:130px; }
+@media(max-width:640px){.c-topbar-9.tb-surface{padding:16px 12px;gap:8px}.c-topbar-10{gap:8px}.c-topbar-13.tb-heading{font-size:21px}.c-topbar-14{gap:6px}.c-topbar-11{display:none}.c-topbar-23{position:fixed;top:100px;right:12px;width:min(360px,calc(100vw - 24px))}.tb-notif{position:fixed;top:100px;right:12px;width:calc(100vw - 24px)}}
+.c-topbar-menu { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid #286B4E; border-radius: 12px; background: #FCFAF4; display: flex; align-items: center; justify-content: center; cursor: pointer; }
