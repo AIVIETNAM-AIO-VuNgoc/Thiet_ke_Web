@@ -104,9 +104,11 @@ export async function registerAccount({
     typeof password !== "string" ||
     password.length < 8 ||
     password.length > 128 ||
-    !password.trim()
+    !/\p{L}/u.test(password) ||
+    !/[0-9]/.test(password) ||
+    !/[^\p{L}\p{N}\s]/u.test(password)
   )
-    return fail("Mật khẩu cần từ 8 đến 128 ký tự.", "password");
+    return fail("Mật khẩu cần từ 8 đến 128 ký tự, gồm chữ, số và ký tự đặc biệt.", "password");
   if (password !== confirmPassword)
     return fail("Mật khẩu xác nhận chưa khớp.", "confirmPassword");
 

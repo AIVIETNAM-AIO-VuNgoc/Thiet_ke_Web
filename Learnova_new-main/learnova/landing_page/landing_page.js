@@ -62,7 +62,23 @@
     });
     $("#role-title").textContent = d.title;
     $("#role-text").textContent = d.text;
-    $(".lbl", $("#role-cta")).textContent = d.cta;
+    const oldCta = $("#role-cta");
+    const cta = document.createElement(key === "parent" ? "button" : "a");
+    cta.id = oldCta.id;
+    cta.className = oldCta.className;
+    if (key === "parent") cta.type = "button";
+    else cta.href = `../login/login.html?role=${key}`;
+    const label = document.createElement("span");
+    label.className = "lbl";
+    label.textContent = d.cta;
+    cta.append(label);
+    if (key !== "parent") {
+      const arrow = document.createElement("span");
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "↗";
+      cta.append(arrow);
+    }
+    oldCta.replaceWith(cta);
     $("#role-card-title").textContent = d.card;
     $("#role-list").replaceChildren(...d.items.map((text) => {
       const li = document.createElement("li");

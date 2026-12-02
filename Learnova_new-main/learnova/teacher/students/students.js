@@ -373,7 +373,20 @@ export function init(root) {
       return;
     }
     const b = e.target.closest("[data-detail]");
-    if (b) openDetail(b.dataset.detail);
+    if (b) {
+      const student = STUDENT_BY_ID[b.dataset.detail];
+      if (!student) return;
+      try {
+        sessionStorage.setItem("learnova.an.preset", JSON.stringify({
+          classId: student.classId,
+          studentId: student.id,
+        }));
+      } catch {
+        window.Learnova.toast("Không thể mở bộ lọc học sinh. Vui lòng cho phép lưu trữ trong trình duyệt và thử lại.");
+        return;
+      }
+      location.hash = "#/analytics";
+    }
   });
   $("#st-search").addEventListener("input", () => {
     selected.clear();

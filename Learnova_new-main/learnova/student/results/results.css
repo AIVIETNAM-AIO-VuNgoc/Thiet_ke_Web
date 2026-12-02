@@ -10,7 +10,7 @@
 .p-10 { background: #FCFAF4; border-radius: 18px; padding: 20px; }
 .p-11 { margin: 0 0 10px; font-size: 18px; }
 .p-12 { overflow-x: auto; }
-.p-13 { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; text-align: left; }
+.p-13 { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; text-align: left; }
 .p-14 { color: #55655B; font-size: 13px; }
 .p-15 { padding: 10px 8px; }
 .p-16 { border-top: 1px solid #E9E2CF; }
@@ -26,7 +26,10 @@
 .results-filters input,.results-filters select { min-height:44px; min-width:0; padding:10px 14px; border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); font:400 15px var(--font-heading); }
 .results-count { font-size:var(--fs-xs); color:var(--color-muted); margin:0 0 14px; }
 .results-empty { padding:28px; text-align:center; color:var(--color-muted); }
-.p-13 thead { background:var(--color-primary); color:white; font-family:var(--font-heading); }
+.p-13 thead { color:var(--color-on-primary); font-family:var(--font-heading); }
+.p-13 thead th { height:48px; padding:10px; background:var(--color-primary); }
+.p-13 thead th:first-child { border-radius:var(--radius-md) 0 0 var(--radius-md); }
+.p-13 thead th:last-child { border-radius:0 var(--radius-md) var(--radius-md) 0; }
 .p-13 .p-14 { color:white; }
 @media(max-width:1100px){.results-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.results-filters input{grid-column:1/-1}}
 @media(max-width:640px){.results-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.results-filters select:last-child{grid-column:1/-1}}
