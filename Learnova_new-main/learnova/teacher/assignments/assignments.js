@@ -295,7 +295,7 @@ export function init(root) {
             </td>
             <td>
               <button class="asg-title" data-detail="${esc(a.id)}" type="button">${esc(a.title)}</button>
-              <small>${qCount ? `${qCount} câu` : "Chưa có câu hỏi"}${clsText ? ` · Lớp ${esc(clsText)}` : ""}</small>
+              <small>${qCount ? `${qCount} câu` : "Chưa có câu hỏi"}${a.draft ? " · Chưa giao" : ""}${clsText ? ` · Lớp${a.draft ? " dự kiến" : ""} ${esc(clsText)}` : ""}</small>
             </td>
             <td>${esc(subjectName(a.subject))}</td>
             <td><span class="badge ${a.kind === "Bài tập" ? "badge-neutral" : ""}">${esc(a.kind)}</span></td>

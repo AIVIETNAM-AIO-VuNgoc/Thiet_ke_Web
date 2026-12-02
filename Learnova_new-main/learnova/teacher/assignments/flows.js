@@ -15,6 +15,7 @@ import {
   esc,
   activeClasses,
   createAssignment,
+  syncAssignmentRoster,
 } from "../../assets/js/learning.js";
 import { assignmentGrading } from "../../assets/js/results-data.js";
 
@@ -193,16 +194,20 @@ export function hydrateAssignmentsExt() {
         ASSIGNMENTS.unshift(data);
         ASSIGNMENT_BY_ID[id] = data;
       }
+      if (ASSIGNMENT_BY_ID[id]) syncAssignmentRoster(ASSIGNMENT_BY_ID[id]);
     });
   } catch {}
 }
 
 export function persistAssignmentExt(asg) {
   asg.grading = assignmentGrading(asg);
+  if (asg.draft) asg.status = "Bản nháp";
+  else if (asg.status === "Bản nháp") asg.status = "Đã giao";
   try {
     const extMap = JSON.parse(localStorage.getItem(ASG_EXT_KEY) || "{}");
     extMap[asg.id] = asg;
     localStorage.setItem(ASG_EXT_KEY, JSON.stringify(extMap));
+    syncAssignmentRoster(asg);
   } catch {}
 }
 
@@ -598,12 +603,12 @@ export function mountAssignmentFlows(
           <div>
             ${wState.step > 1 ? `<button class="btn" id="w-prev" type="button">← Quay lại</button>` : ""}
           </div>
-          <div style="display:flex;gap:8px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" id="w-save-draft" type="button" title="Lưu đề chưa giao, không bắt buộc điền tab Thiết lập">Lưu đề</button>
             ${wState.step < 4 ? `<button class="btn btn-primary" id="w-next" type="button">Tiếp tục →</button>` : ""}
             ${
               wState.step === 4
                 ? `
-              <button class="btn" id="w-save-draft" type="button">Lưu nháp</button>
               <button class="btn btn-primary" id="w-save-publish" type="button">Lưu và giao</button>
             `
                 : ""
@@ -945,11 +950,13 @@ export function mountAssignmentFlows(
       });
 
       const finalizeWizard = (asDraft) => {
-        const errors = validateStep(3, !asDraft);
-        if (errors.length) {
-          wState.step = 3;
-          renderWizard(errors);
-          return;
+        for (const step of asDraft ? [1, 2] : [1, 2, 3]) {
+          const errors = validateStep(step, !asDraft);
+          if (errors.length) {
+            wState.step = step;
+            renderWizard(errors);
+            return;
+          }
         }
         const finalTitle = wState.title.trim() || "Bài chưa đặt tên";
         const finalDuration = wState.duration === "" ? null : Number(wState.duration);
@@ -968,6 +975,7 @@ export function mountAssignmentFlows(
             subject: wState.subject,
             kind: wState.kind,
             due: finalDue,
+            draft: asDraft,
           });
         }
 
@@ -1005,7 +1013,7 @@ export function mountAssignmentFlows(
           dlg.close();
           toast(
             asDraft
-              ? "Đã lưu bản nháp bài thành công."
+              ? "Đã lưu đề chưa giao. Bạn có thể thiết lập và giao bài sau."
               : "Đã lưu và giao bài thành công.",
           );
         }
