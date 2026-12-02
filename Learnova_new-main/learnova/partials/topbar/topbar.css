@@ -75,6 +75,7 @@ body.sidebar-collapsed .tb-burger { left: 4px; }
   font-weight: var(--fw-medium);
 }
 .tb-title h1 {
+  font-kerning: normal;
   font-family: var(--font-page-title);
   font-size: calc(var(--fs-2xl) + 4px);
   font-weight: 400;
