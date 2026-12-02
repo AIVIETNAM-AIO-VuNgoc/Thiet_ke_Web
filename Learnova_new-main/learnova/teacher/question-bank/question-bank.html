@@ -48,10 +48,10 @@
     </button>
   </div>
 
-  <!-- Thanh bộ lọc đã lưu (NH07 - P3) -->
+  <!-- Thanh bộ lọc đã lưu -->
   <div class="qb-saved-filters" id="qb-saved-filters" hidden></div>
 
-  <!-- Thanh Tab + Bộ đếm + Nút soạn đề kiểm tra (NH03, NH04, NH05) -->
+  <!-- Thanh Tab + Bộ đếm + Nút soạn đề kiểm tra (chỉ hiện khi đã chọn câu) -->
   <div class="qb-bar">
     <div class="tabs qb-tabs" id="qb-tabs">
       <button class="is-active" data-tab="all" type="button">
@@ -71,9 +71,12 @@
         id="qb-build-exam"
         data-href="../assignments/assignments.html"
         type="button"
-        disabled
+        hidden
       >
-        Soạn đề kiểm tra (<span id="qb-selected-count">0</span> câu đã chọn)
+        <span
+          >Soạn đề kiểm tra (<span id="qb-selected-count">0</span> câu đã
+          chọn)</span
+        >
       </button>
     </div>
   </div>
@@ -84,7 +87,7 @@
         <table class="table qb-table">
           <thead>
             <tr>
-              <th style="width: 36px">
+              <th>
                 <input
                   type="checkbox"
                   id="qb-check-all"

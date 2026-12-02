@@ -42,7 +42,7 @@ function injectStyles() {
   const st = document.createElement("style");
   st.id = "qb-ext-styles";
   st.textContent = `
-    .qb-bar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+    .qb-bar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; min-height:38px; }
     .qb-bar .qb-tabs { margin-bottom:0; }
     .qb-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
     .qb-saved-filters { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; }
@@ -51,19 +51,27 @@ function injectStyles() {
     .qb-tag { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; color:#fff; margin:2px 4px 0 0; }
     .qb-tag button { border:none; background:none; color:#fff; cursor:pointer; font-weight:700; padding:0 2px; }
     .qb-preview-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; padding-top:12px; border-top:1px solid var(--border, #e2e8f0); }
-    .qb-dialog { max-width:920px; width:95vw; }
+    .qb-dialog { max-width:940px; width:95vw; }
     .qb-form-grid { display:grid; grid-template-columns:1.25fr 1fr; gap:20px; align-items:start; }
     @media (max-width: 820px) { .qb-form-grid { grid-template-columns:1fr; } }
-    .qb-form-col { display:flex; flex-direction:column; gap:10px; }
-    .qb-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .qb-form-col { display:flex; flex-direction:column; gap:12px; }
+    .qb-form-col > label,
+    .qb-row-2 > label { display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:600; color:#334155; }
+    .qb-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
     .qb-live-card { background:var(--surface-2, #f8fafc); border:1px solid var(--border, #e2e8f0); border-radius:12px; padding:16px; position:sticky; top:0; }
     .qb-opt-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+    .qb-opt-row input[type="radio"] { width:16px; height:16px; accent-color:var(--color-primary, #166534); cursor:pointer; }
     .qb-err-box { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; padding:10px 12px; border-radius:8px; font-size:13px; }
     .qb-tax-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
     @media (max-width: 680px) { .qb-tax-grid { grid-template-columns:1fr; } }
     .qb-tax-list { list-style:none; padding:0; margin:10px 0 0; display:flex; flex-direction:column; gap:6px; max-height:280px; overflow:auto; }
     .qb-tax-list li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 10px; border:1px solid var(--border, #e2e8f0); border-radius:8px; font-size:13px; }
     .qb-q-img { max-width:100%; max-height:160px; border-radius:8px; margin-top:8px; border:1px solid var(--border, #e2e8f0); display:block; }
+    .qb-word-box { background:#f0fdf4; border:1.5px dashed #86efac; border-radius:10px; padding:12px 14px; transition:all 0.15s ease; }
+    .qb-word-box.is-locked { background:#f8fafc; border-color:#cbd5e1; opacity:0.75; }
+    .qb-word-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+    .qb-word-hint { font-size:12px; margin:6px 0 0; color:#15803d; }
+    .qb-word-box.is-locked .qb-word-hint { color:#dc2626; }
   `;
   document.head.appendChild(st);
 }
@@ -104,7 +112,6 @@ function removePersistedQuestion(id) {
   } catch {}
 }
 
-// Kiểm tra câu hỏi có nằm trong bài đã giao hay không (kể cả dữ liệu mẫu & bài mới tạo)
 function isQuestionUsedInAssignedWork(qId) {
   let extMap = {};
   try {
@@ -129,6 +136,234 @@ function isQuestionUsedInAssignedWork(qId) {
   });
 }
 
+// Đọc nội dung văn bản từ file .docx (giải nén word/document.xml) hoặc .doc / .txt
+async function extractWordFileText(file) {
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  // Kiểm tra chữ ký ZIP (PK\x03\x04) của file .docx
+  if (
+    bytes[0] === 0x50 &&
+    bytes[1] === 0x4b &&
+    typeof DecompressionStream !== "undefined"
+  ) {
+    const view = new DataView(buf);
+    let offset = 0;
+    while (offset + 30 < bytes.length) {
+      if (view.getUint32(offset, true) !== 0x04034b50) break;
+      const compression = view.getUint16(offset + 8, true);
+      const compSize = view.getUint32(offset + 18, true);
+      const nameLen = view.getUint16(offset + 26, true);
+      const extraLen = view.getUint16(offset + 28, true);
+      const fileName = new TextDecoder().decode(
+        bytes.slice(offset + 30, offset + 30 + nameLen),
+      );
+      const dataStart = offset + 30 + nameLen + extraLen;
+      const dataEnd = dataStart + compSize;
+      if (
+        fileName === "word/document.xml" &&
+        compSize > 0 &&
+        dataEnd <= bytes.length
+      ) {
+        const compressed = bytes.slice(dataStart, dataEnd);
+        let xmlText = "";
+        if (compression === 0) {
+          xmlText = new TextDecoder("utf-8").decode(compressed);
+        } else if (compression === 8) {
+          const ds = new DecompressionStream("deflate-raw");
+          const writer = ds.writable.getWriter();
+          writer.write(compressed);
+          writer.close();
+          const outBuf = await new Response(ds.readable).arrayBuffer();
+          xmlText = new TextDecoder("utf-8").decode(outBuf);
+        }
+        if (xmlText) {
+          return xmlText
+            .replace(/<\/w:p>/g, "\n")
+            .replace(/<w:br[^>]*\/>/g, "\n")
+            .replace(/<[^>]+>/g, "")
+            .replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"');
+        }
+      }
+      if (compSize === 0) break;
+      offset = dataEnd;
+    }
+  }
+  return await file.text();
+}
+
+// Phân tích các câu hỏi từ nội dung file Word mẫu
+function parseQuestionsFromWordText(rawText, defaults) {
+  const lines = rawText
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const imported = [];
+  let current = null;
+
+  const flushCurrent = () => {
+    if (!current || !current.q) return;
+    if (current.type === "Trắc nghiệm" && current.options.length >= 2) {
+      while (current.options.length < 4) current.options.push("");
+      imported.push({
+        id: `q_word_${Date.now()}_${imported.length}`,
+        q: current.q,
+        type: "Trắc nghiệm",
+        subject: defaults.subject,
+        grade: Number(defaults.grade),
+        topic: defaults.topic,
+        level: defaults.level,
+        options: current.options.slice(0, 4),
+        correct: current.correct >= 0 ? current.correct : 0,
+        explanation: current.explanation || "",
+        image: "",
+        tags: [...defaults.tags],
+        owner: "Của tôi",
+        deleted: false,
+        createdAt: Date.now() + imported.length,
+      });
+    } else if (current.type === "Đúng - Sai") {
+      imported.push({
+        id: `q_word_${Date.now()}_${imported.length}`,
+        q: current.q,
+        type: "Đúng - Sai",
+        subject: defaults.subject,
+        grade: Number(defaults.grade),
+        topic: defaults.topic,
+        level: defaults.level,
+        options: ["Đúng", "Sai"],
+        correct: current.correct === 1 ? 1 : 0,
+        explanation: current.explanation || "",
+        image: "",
+        tags: [...defaults.tags],
+        owner: "Của tôi",
+        deleted: false,
+        createdAt: Date.now() + imported.length,
+      });
+    } else if (current.type === "Điền đáp án" && current.answer) {
+      imported.push({
+        id: `q_word_${Date.now()}_${imported.length}`,
+        q: current.q,
+        type: "Điền đáp án",
+        subject: defaults.subject,
+        grade: Number(defaults.grade),
+        topic: defaults.topic,
+        level: defaults.level,
+        answer: current.answer,
+        explanation: current.explanation || "",
+        image: "",
+        tags: [...defaults.tags],
+        owner: "Của tôi",
+        deleted: false,
+        createdAt: Date.now() + imported.length,
+      });
+    }
+    current = null;
+  };
+
+  let activeMode = "Trắc nghiệm";
+  for (const line of lines) {
+    if (/^\[trắc nghiệm\]/i.test(line)) {
+      flushCurrent();
+      activeMode = "Trắc nghiệm";
+      continue;
+    }
+    if (/^\[đúng\s*-\s*sai\]/i.test(line)) {
+      flushCurrent();
+      activeMode = "Đúng - Sai";
+      continue;
+    }
+    if (/^\[điền đáp án\]/i.test(line)) {
+      flushCurrent();
+      activeMode = "Điền đáp án";
+      continue;
+    }
+
+    const qMatch = line.match(/^Câu\s*\d+\s*[:.]\s*(.+)$/i);
+    if (qMatch) {
+      flushCurrent();
+      current = {
+        q: qMatch[1].trim(),
+        type: activeMode,
+        options: [],
+        correct: 0,
+        answer: "",
+        explanation: "",
+      };
+      continue;
+    }
+
+    if (!current) continue;
+
+    const optMatch = line.match(/^(\*?)\s*([A-Da-d])\s*[.)]\s*(.+)$/);
+    if (optMatch && current.type === "Trắc nghiệm") {
+      const isCor = optMatch[1] === "*";
+      const idx = optMatch[2].toUpperCase().charCodeAt(0) - 65;
+      current.options[idx] = optMatch[3].trim();
+      if (isCor) current.correct = idx;
+      continue;
+    }
+
+    const ansMatch = line.match(/^Đáp án\s*[:.]\s*(.+)$/i);
+    if (ansMatch) {
+      const val = ansMatch[1].trim();
+      if (current.type === "Đúng - Sai") {
+        current.correct = /sai/i.test(val) ? 1 : 0;
+      } else if (current.type === "Trắc nghiệm" && /^[A-Da-d]$/.test(val)) {
+        current.correct = val.toUpperCase().charCodeAt(0) - 65;
+      } else {
+        current.answer = val;
+      }
+      continue;
+    }
+
+    const expMatch = line.match(/^Lời giải\s*[:.]\s*(.+)$/i);
+    if (expMatch) {
+      current.explanation = expMatch[1].trim();
+    }
+  }
+  flushCurrent();
+  return imported;
+}
+
+function downloadWordSampleFile() {
+  const sampleText = [
+    "MẪU IMPORT CÂU HỎI LEARNOVA (HỖ TRỢ .DOC / .DOCX)",
+    "Lưu ý: Đánh dấu * trước phương án đúng đối với câu Trắc nghiệm.",
+    "================================================================",
+    "",
+    "[Trắc nghiệm]",
+    "Câu 1: Kết quả của phép tính 24 + 18 là bao nhiêu?",
+    "A. 32",
+    "*B. 42",
+    "C. 44",
+    "D. 52",
+    "Lời giải: 24 + 18 = 42.",
+    "",
+    "[Đúng - Sai]",
+    "Câu 2: Số liền sau của số 99 là số 100.",
+    "Đáp án: Đúng",
+    "",
+    "[Điền đáp án]",
+    "Câu 3: Một tuần lễ có bao nhiêu ngày?",
+    "Đáp án: 7",
+  ].join("\r\n");
+
+  const blob = new Blob(["\ufeff" + sampleText], {
+    type: "application/msword;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "Mau_Import_Cau_Hoi_Learnova.doc";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function init(root) {
   injectStyles();
   hydrateQuestions();
@@ -147,7 +382,6 @@ export function init(root) {
   let tab = sessionState.tab || "all";
   const checkedIds = new Set();
 
-  // Đồng bộ giao diện Tab theo phiên đã lưu (NH03)
   root
     .querySelectorAll("#qb-tabs button")
     .forEach((x) => x.classList.toggle("is-active", x.dataset.tab === tab));
@@ -327,8 +561,9 @@ export function init(root) {
   };
 
   function updateSelectedBadge() {
+    const btn = $("#qb-build-exam");
     $("#qb-selected-count").textContent = checkedIds.size;
-    $("#qb-build-exam").disabled = checkedIds.size === 0;
+    btn.hidden = checkedIds.size === 0;
   }
 
   function renderSavedFilters() {
@@ -425,7 +660,7 @@ export function init(root) {
     if (x.options && x.options.length) {
       answerBlock = `<ul class="qb-opts">${x.options.map((o, i) => `<li class="${i === x.correct ? "is-correct" : ""}">${esc(o)}</li>`).join("")}</ul>`;
     } else {
-      answerBlock = `<p class="card-sub" style="margin-top:12px"><b>Đáp án / tiêu chí:</b> ${esc(x.answer || "Chưa cập nhật")}</p>`;
+      answerBlock = `<p class="card-sub" style="margin-top:12px"><b>Đáp án:</b> ${esc(x.answer || "Chưa cập nhật")}</p>`;
     }
 
     $("#qb-preview").innerHTML = `
@@ -457,10 +692,14 @@ export function init(root) {
 
   function openQuestionModal(editItem = null) {
     const isEdit = Boolean(editItem);
+    const initialType =
+      editItem?.type && editItem.type !== "Tự luận"
+        ? editItem.type
+        : "Trắc nghiệm";
     const state = {
       id: editItem?.id || "",
       q: editItem?.q || "",
-      type: editItem?.type || "Trắc nghiệm",
+      type: initialType,
       subject:
         editItem?.subject ||
         $("#qb-subject").value ||
@@ -529,8 +768,24 @@ export function init(root) {
                 </select>
               </label>
             </div>
+
+            ${
+              !isEdit
+                ? `<div class="qb-word-box is-locked" id="qbf-word-box">
+                    <div class="qb-word-head">
+                      <strong style="font-size:13px;color:#0f172a;">Import câu hỏi bằng file Word (.doc / .docx)</strong>
+                      <button class="btn btn-sm" id="qbf-word-sample" type="button">⬇ Tải file mẫu</button>
+                    </div>
+                    <input class="input" id="qbf-word-file" type="file" accept=".doc,.docx,.txt" disabled>
+                    <p class="qb-word-hint" id="qbf-word-hint">
+                      Vui lòng nhập đủ Môn học, Khối lớp, Chủ đề và Mức độ ở trên để mở khóa import Word.
+                    </p>
+                  </div>`
+                : ""
+            }
+
             <div>
-              <label style="display:block;margin-bottom:4px;">Nhãn phân loại (gắn / đổi / xóa)</label>
+              <label style="display:block;margin-bottom:4px;font-size:13px;font-weight:600;color:#334155;">Nhãn phân loại (gắn / đổi / xóa)</label>
               <div style="display:flex;gap:8px;">
                 <input class="input grow" id="qbf-tag-in" type="text" placeholder="Nhập nhãn (VD: Ôn tập HK1) rồi bấm Gắn...">
                 <button class="btn" id="qbf-tag-btn" type="button">Gắn nhãn</button>
@@ -539,7 +794,7 @@ export function init(root) {
             </div>
             <label>Dạng câu hỏi *
               <select class="select" name="type" id="qbf-type">
-                ${["Trắc nghiệm", "Đúng - Sai", "Điền đáp án", "Tự luận"].map((tp) => `<option value="${tp}" ${tp === state.type ? "selected" : ""}>${tp}</option>`).join("")}
+                ${["Trắc nghiệm", "Đúng - Sai", "Điền đáp án"].map((tp) => `<option value="${tp}" ${tp === state.type ? "selected" : ""}>${tp}</option>`).join("")}
               </select>
             </label>
             <label>Nội dung câu hỏi *
@@ -569,6 +824,21 @@ export function init(root) {
       </div>
     `;
 
+    const syncWordImportUnlock = () => {
+      const box = dlg.querySelector("#qbf-word-box");
+      const fileInp = dlg.querySelector("#qbf-word-file");
+      const hint = dlg.querySelector("#qbf-word-hint");
+      if (!box || !fileInp || !hint) return;
+      const ready = Boolean(
+        state.subject && state.grade && state.topic.trim() && state.level,
+      );
+      fileInp.disabled = !ready;
+      box.classList.toggle("is-locked", !ready);
+      hint.textContent = ready
+        ? "Đã đủ thông tin mặc định. Chọn file Word (.doc / .docx) để import hàng loạt câu hỏi."
+        : "Vui lòng nhập đủ Môn học, Khối lớp, Chủ đề và Mức độ ở trên để mở khóa import Word.";
+    };
+
     const refreshTopicSuggestions = () => {
       const opts = getAvailableTopics(state.subject, state.grade);
       dlg.querySelector("#qbf-topic-datalist").innerHTML = opts
@@ -592,7 +862,7 @@ export function init(root) {
       const area = dlg.querySelector("#qbf-ans-area");
       if (state.type === "Trắc nghiệm") {
         area.innerHTML =
-          `<label style="display:block;margin-bottom:6px;">Các phương án &amp; chọn đáp án đúng *</label>` +
+          `<label style="display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#334155;">Các phương án &amp; chọn đáp án đúng *</label>` +
           [0, 1, 2, 3]
             .map(
               (i) => `
@@ -605,18 +875,14 @@ export function init(root) {
       } else if (state.type === "Đúng - Sai") {
         state.options = ["Đúng", "Sai"];
         if (state.correct !== 0 && state.correct !== 1) state.correct = 0;
-        area.innerHTML = `<label style="display:block;margin-bottom:6px;">Chọn đáp án đúng *</label>
+        area.innerHTML = `<label style="display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#334155;">Chọn đáp án đúng *</label>
           <div style="display:flex;gap:16px;">
             <label><input type="radio" name="qbf-correct" value="0" ${state.correct === 0 ? "checked" : ""}> Đúng</label>
             <label><input type="radio" name="qbf-correct" value="1" ${state.correct === 1 ? "checked" : ""}> Sai</label>
           </div>`;
-      } else if (state.type === "Điền đáp án") {
-        area.innerHTML = `<label>Đáp án chính xác *
-          <input class="input" id="qbf-answer-text" value="${esc(state.answer)}" placeholder="Nhập đáp án ngắn gọn học sinh cần điền...">
-        </label>`;
       } else {
-        area.innerHTML = `<label>Đáp án mẫu / Tiêu chí chấm tự luận *
-          <textarea class="input" id="qbf-answer-text" rows="2" placeholder="Nhập gợi ý chấm điểm...">${esc(state.answer)}</textarea>
+        area.innerHTML = `<label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#334155;">Đáp án chính xác *
+          <input class="input" id="qbf-answer-text" value="${esc(state.answer)}" placeholder="Nhập đáp án ngắn gọn học sinh cần điền...">
         </label>`;
       }
     };
@@ -654,25 +920,88 @@ export function init(root) {
     renderFormTags();
     renderAnswerInputs();
     renderLivePreview();
+    syncWordImportUnlock();
 
     dlg.querySelector("#qbf-sub").addEventListener("change", (e) => {
       state.subject = e.target.value;
       refreshTopicSuggestions();
+      syncWordImportUnlock();
       renderLivePreview();
     });
     dlg.querySelector("#qbf-grd").addEventListener("change", (e) => {
       state.grade = e.target.value;
       refreshTopicSuggestions();
+      syncWordImportUnlock();
       renderLivePreview();
     });
     dlg.querySelector("#qbf-top").addEventListener("input", (e) => {
       state.topic = e.target.value;
+      syncWordImportUnlock();
       renderLivePreview();
     });
     dlg.querySelector("#qbf-lvl").addEventListener("change", (e) => {
       state.level = e.target.value;
+      syncWordImportUnlock();
       renderLivePreview();
     });
+
+    dlg.querySelector("#qbf-word-sample")?.addEventListener("click", () => {
+      downloadWordSampleFile();
+    });
+
+    dlg
+      .querySelector("#qbf-word-file")
+      ?.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await extractWordFileText(file);
+          const imported = parseQuestionsFromWordText(text, {
+            subject: state.subject,
+            grade: state.grade,
+            topic: state.topic.trim(),
+            level: state.level,
+            tags: state.tags,
+          });
+          if (!imported.length) {
+            toast(
+              "Không tìm thấy câu hỏi hợp lệ trong file Word. Hãy kiểm tra theo file mẫu.",
+            );
+            e.target.value = "";
+            return;
+          }
+          imported.reverse().forEach((rec) => {
+            QUESTIONS.unshift(rec);
+            persistQuestionChange(rec);
+          });
+          if (
+            !taxonomy.topics.some(
+              (t) =>
+                t.name === state.topic.trim() && t.subject === state.subject,
+            )
+          ) {
+            taxonomy.topics.push({
+              name: state.topic.trim(),
+              subject: state.subject,
+              grade: String(state.grade),
+            });
+            saveTaxonomy();
+          }
+          selected = imported[imported.length - 1].id;
+          syncTopicDropdown(true);
+          render();
+          renderPreview();
+          dlg.close();
+          toast(
+            `Đã import thành công ${imported.length} câu hỏi từ file Word!`,
+          );
+        } catch {
+          toast(
+            "Lỗi đọc file Word. Vui lòng thử lại với định dạng theo file mẫu.",
+          );
+        }
+      });
+
     dlg.querySelector("#qbf-q").addEventListener("input", (e) => {
       state.q = e.target.value;
       renderLivePreview();
@@ -757,7 +1086,7 @@ export function init(root) {
           errors.push("Vui lòng nhập đầy đủ cả 4 phương án trắc nghiệm.");
       } else if (state.type !== "Đúng - Sai") {
         if (!state.answer.trim())
-          errors.push("Vui lòng nhập đáp án / tiêu chí chấm.");
+          errors.push("Vui lòng nhập đáp án chính xác.");
       }
 
       if (errors.length) {
@@ -784,9 +1113,7 @@ export function init(root) {
               ? state.correct
               : undefined,
           answer:
-            state.type === "Điền đáp án" || state.type === "Tự luận"
-              ? state.answer.trim()
-              : undefined,
+            state.type === "Điền đáp án" ? state.answer.trim() : undefined,
           explanation: state.explanation.trim(),
           image: state.image || "",
           tags: state.tags,
@@ -1195,7 +1522,7 @@ export function init(root) {
     render();
   });
 
-  // NH04 -> DB02: Đẩy các câu đã chọn sang form tạo đề ở trang Danh sách bài (giữ nguyên khung SPA)
+  // Đẩy các câu đã chọn sang form tạo đề ở trang Danh sách bài
   $("#qb-build-exam").addEventListener("click", (e) => {
     if (!checkedIds.size) return;
     try {
