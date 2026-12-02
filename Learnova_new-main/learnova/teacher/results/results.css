@@ -1,3 +1,7 @@
+/* =====================================================
+   DANH SÁCH KẾT QUẢ
+===================================================== */
+
 .res-head {
   display: flex;
   justify-content: space-between;
@@ -231,9 +235,7 @@
 .rg-work {
   min-width: 0;
   display: grid;
-
-  /* Khoảng cách giữa các thành phần chấm bài */
-  gap: 20px;
+  gap: 24px;
 }
 
 /* Trạng thái chưa chọn sinh viên */
@@ -291,18 +293,15 @@
 .rg-q {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-
-  /* Tăng khoảng trống bên trong ô */
   padding: 20px 22px;
-
   background: var(--color-surface);
 
   display: grid;
-
-  /* Khoảng cách giữa nội dung trong mỗi câu */
   gap: 16px;
 
-  /* Tạo khoảng cách thị giác khi chuyển giữa các câu */
+  /* Tạo khoảng cách giữa các thẻ câu hỏi */
+  margin-bottom: 24px;
+
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
@@ -489,6 +488,7 @@
   .rg-q {
     padding: 16px;
     gap: 14px;
+    margin-bottom: 18px;
   }
 
   .rg-who {
@@ -505,5 +505,94 @@
 
   .rg-foot-actions {
     justify-content: stretch;
+  }
+}
+
+/* Khu vực làm bài */
+.rg-work {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* Thông tin học sinh */
+.rg-who {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+/* Khối thông báo */
+.rg-note-warn {
+  margin: 0 0 4px;
+  line-height: 1.7;
+}
+
+/* Các thẻ câu hỏi */
+.rg-q {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+/* Đảm bảo khoảng cách giữa các câu hỏi */
+.rg-q + .rg-q {
+  margin-top: 18px;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .rg-work {
+    gap: 14px;
+  }
+
+  .rg-q + .rg-q {
+    margin-top: 14px;
+  }
+}
+
+/* FIX: TẠO KHOẢNG CÁCH GIỮA CÁC CỤM CHẤM BÀI */
+
+/* Cách cụm thông tin học sinh với câu hỏi đầu tiên */
+.rg-who {
+  display: flex !important;
+  margin-bottom: 28px !important;
+}
+
+/* Cách khối thông báo với các nội dung xung quanh */
+.rg-note-warn {
+  margin-top: 20px !important;
+  margin-bottom: 20px !important;
+}
+
+/* Tạo khoảng cách giữa các câu hỏi */
+.rg-q {
+  margin-top: 24px !important;
+  margin-bottom: 24px !important;
+}
+
+/* Không để câu hỏi đầu tiên bị dính vào thông tin học sinh */
+.rg-who + .rg-q {
+  margin-top: 0 !important;
+  margin-bottom: 24px !important;
+}
+
+/* Nếu câu hỏi nằm trong một wrapper */
+.rg-who + * .rg-q:first-child {
+  margin-top: 24px !important;
+}
+
+/* Khoảng cách giữa các câu hỏi liên tiếp */
+.rg-q + .rg-q {
+  margin-top: 24px !important;
+}
+
+@media (max-width: 600px) {
+  .rg-who {
+    margin-bottom: 20px !important;
+  }
+
+  .rg-q {
+    margin-top: 16px !important;
+    margin-bottom: 16px !important;
   }
 }
