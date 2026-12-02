@@ -1,3 +1,4 @@
+import { computeDashboard, className } from "./dashboard.js";
 import { initCharts } from "./charts.js";
 import { reportPreview } from "./export.js";
 import { approvedComment, approveComment } from "../../assets/js/learning.js";
@@ -12,20 +13,12 @@ import {
   REPORT_CONTENT,
   REPORT_CHANNELS,
   studentsOf,
-  query,
-  summarize,
-  studentSummary,
-  periodFrom,
-  isWatch,
   buildComment,
-  levelOf,
   fmtScore,
   fmtDate,
   fmtDateTime,
   pct,
   subjectName,
-  parentLinkStats,
-  DEMO_NOW,
   demoNow,
   toISO,
 } from "../../assets/js/data.js";
@@ -41,15 +34,11 @@ const esc = (t) =>
     /[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
   );
-const LEVEL_BADGE = { tot: "", dat: "badge-neutral", chua: "badge-danger" };
 const LINK_BADGE = {
   linked: "",
   pending: "badge-warning",
   none: "badge-neutral",
 };
-const scoreCls = (v) =>
-  v == null ? "" : v >= 8.5 ? "is-good" : v < 5 ? "is-bad" : "";
-
 export function init(root) {
   const $ = (s) => root.querySelector(s);
   const dlg = $("#an-dialog");
@@ -69,8 +58,9 @@ export function init(root) {
     period: periodId,
     kind: "",
   };
-  const state = { ...defaults, selected: new Set() };
-  const renderCharts = initCharts(root, () => state);
+  const state = { ...defaults };
+  let currentDashboard;
+  const renderCharts = initCharts(root, () => currentDashboard);
   let target = null; // người nhận đang mở trong hộp thoại gửi
 
   /* ---------- bộ lọc ---------- */
@@ -87,11 +77,11 @@ export function init(root) {
       `<option value="${p.id}" ${p.id === state.period ? "selected" : ""}>${p.label}</option>`,
   ).join("");
   function fillStudents() {
-    const list = state.classId ? studentsOf(state.classId) : [];
+    const list = state.classId ? studentsOf(state.classId) : STUDENTS;
     $("#an-student").innerHTML =
       `<option value="">Tất cả học sinh</option>` +
-      list.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
-    $("#an-student").disabled = !state.classId;
+      list.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}${state.classId ? "" : ` · ${esc(className(s.classId))}`}</option>`).join("");
+    $("#an-student").disabled = !list.length;
     $("#an-student").value = state.studentId;
   }
   function syncControls() {
@@ -103,171 +93,30 @@ export function init(root) {
   }
 
   /* ---------- tính toán ---------- */
-  function compute() {
-    const from = periodFrom(state.period);
-    const rows = query({
-      classId: state.classId,
-      studentId: state.studentId,
-      subject: state.subject,
-      kind: state.kind,
-      from,
-    });
-    const scope = state.studentId
-      ? [STUDENT_BY_ID[state.studentId]]
-      : state.classId
-        ? studentsOf(state.classId)
-        : STUDENTS;
-    const by = new Map();
-    for (const r of rows) {
-      if (!by.has(r.studentId)) by.set(r.studentId, []);
-      by.get(r.studentId).push(r);
-    }
-    const sums = scope.map((s) => {
-      const x = summarize(by.get(s.id) || []);
-      return { student: s, ...x, level: levelOf(x.avg) };
-    });
-    return { rows, scope, sums, all: summarize(rows) };
-  }
+  function compute() { return computeDashboard(state); }
   const periodLabel = () =>
     PERIODS.find((p) => p.id === state.period).label.toLowerCase();
   const scopeLabel = () =>
     state.studentId
       ? STUDENT_BY_ID[state.studentId].name
       : state.classId
-        ? `Lớp ${state.classId}`
+        ? className(state.classId)
         : "Tất cả các lớp";
 
   /* ---------- vẽ từng khối ---------- */
-  function renderKpis({ all, sums }) {
-    const single = !!state.studentId,
-      s0 = sums[0];
-    const rated = sums.filter((x) => x.level),
-      tot = rated.filter((x) => x.level.id === "tot").length;
-    const cards = single
-      ? [
-          [
-            "Điểm trung bình",
-            fmtScore(all.avg),
-            `${all.scoredCount} bài đã chấm · thang 10 · trọng số bằng nhau`,
-          ],
-          [
-            "Tỷ lệ nộp bài",
-            pct(all.rate),
-            `${all.dueSubmitted}/${all.dueTotal} bài đã hết hạn · ${all.openTotal} đang mở`,
-          ],
-          [
-            "Mức đánh giá",
-            s0.level?.label ?? "Chưa có điểm",
-            "Theo điểm trung bình",
-          ],
-          ["Bài chưa nộp", s0.missing, "Đã quá hạn nộp"],
-        ]
-      : [
-          [
-            "Điểm trung bình",
-            fmtScore(all.avg),
-            `${all.scoredCount} bài đã chấm · thang 10 · trọng số bằng nhau`,
-          ],
-          [
-            "Tỷ lệ nộp bài",
-            pct(all.rate),
-            `${all.dueSubmitted}/${all.dueTotal} lượt đã hết hạn · ${all.openTotal} đang mở`,
-          ],
-          [
-            "Hoàn thành tốt",
-            rated.length ? pct(tot / rated.length) : "—",
-            `${tot}/${rated.length} học sinh`,
-          ],
-          ["Cần quan tâm", sums.filter(isWatch).length, attentionLabel()],
-        ];
-    $("#an-kpis").innerHTML = cards
-      .map(
-        ([l, v, n]) =>
-          `<div class="card stat-card"><div class="stat-label">${l}</div><div class="stat-value" ${String(v).length > 8 ? 'style="font-size:22px;line-height:1.6"' : ""}>${v}</div><div class="stat-note">${n}</div></div>`,
-      )
-      .join("");
+  function renderKpis({kpis}) {
+    $('#an-kpis').innerHTML = kpis.map((k,i) => `<article class="card stat-card an-kpi"><div class="an-kpi-top"><span class="stat-label">${esc(k.label)}</span><span class="an-kpi-index">0${i+1}</span></div><div class="stat-value ${String(k.value).length > 12 ? 'an-kpi-long' : ''}">${esc(k.value)}</div><p class="stat-note">${esc(k.note)}</p></article>`).join('');
   }
-  function renderTable(c) {
-    const t = $("#an-table"),
-      title = $("#an-table-title"),
-      sub = $("#an-table-sub"),
-      actions = $("#an-table-actions"),
-      extra = $("#an-student-extra");
-    extra.innerHTML = "";
-    actions.innerHTML = "";
-    const subHead = SUBJECTS.map((s) => `<th class="num">${s.name}</th>`).join(
-      "",
-    );
-    const subCells = (b) =>
-      SUBJECTS.map(
-        (s) =>
-          `<td class="num ${scoreCls(b[s.id].avg)}">${fmtScore(b[s.id].avg)}</td>`,
-      ).join("");
-
-    if (state.studentId) {
-      // 1 học sinh: liệt kê từng bài
-      const s = STUDENT_BY_ID[state.studentId],
-        sum = c.sums[0],
-        p = s.parent;
-      title.textContent = `Kết quả của ${s.name}`;
-      sub.textContent = `Lớp ${s.classId} · ${s.id} · ${periodLabel()}`;
-      extra.innerHTML = `<div class="an-extra"><div><h3>Phụ huynh liên kết</h3>${p ? `<b>${esc(p.name)}</b> (${esc(p.relation)})<br><span class="muted">${esc(p.phone)} · ${esc(p.email)}</span>` : '<span class="muted">Chưa có thông tin phụ huynh</span>'}
-          <div style="margin-top:8px"><span class="badge ${LINK_BADGE[s.link]}">${LINK_LABEL[s.link]}</span></div></div>
-        <div><h3>${approvedComment(s.id)?.approved ? "Nhận xét của giáo viên" : "Nhận xét gợi ý (tự động)"}</h3><textarea class="input" id="an-student-comment" rows="4" maxlength="2000">${esc(approvedComment(s.id)?.text ?? buildComment(sum))}</textarea><button class="btn btn-sm" data-approve-student="${s.id}">Duyệt và lưu nhận xét</button></div></div>`;
-      const list = [...c.rows].sort((a, b) => b.a.due.localeCompare(a.a.due));
-      t.innerHTML = `<thead><tr><th>Bài</th><th>Môn</th><th>Hạn nộp</th><th>Trạng thái</th><th class="num">Điểm</th></tr></thead><tbody>${
-        list
-          .map((r) => {
-            const st = r.submitted
-              ? r.graded
-                ? "Đã chấm"
-                : "Chờ chấm"
-              : r.a.due < toISO(DEMO_NOW)
-                ? "Chưa nộp (quá hạn)"
-                : "Chưa nộp";
-            return `<tr><td>${esc(r.a.title)}</td><td>${subjectName(r.a.subject)}</td><td>${fmtDate(r.a.due)}</td><td>${st}</td><td class="num ${scoreCls(r.score)}">${fmtScore(r.score)}</td></tr>`;
-          })
-          .join("") ||
-        `<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">Chưa có bài trong phạm vi này.</td></tr>`
-      }</tbody>`;
-      void sum;
-      return;
-    }
-    if (state.classId) {
-      // 1 lớp: từng học sinh
-      title.textContent = `Kết quả từng học sinh – Lớp ${state.classId}`;
-      sub.textContent = `Chọn học sinh để xem chi tiết hoặc gửi kết quả cho phụ huynh · ${periodLabel()}`;
-      const n = state.selected.size;
-      actions.innerHTML = `<button class="btn btn-sm" data-send-selected ${n ? "" : "disabled"}>Gửi cho phụ huynh${n ? ` (${n} đã chọn)` : ""}</button>`;
-      t.innerHTML = `<thead><tr><th><input type="checkbox" data-sel-all aria-label="Chọn tất cả" ${n === c.sums.length && n ? "checked" : ""}></th><th>Học sinh</th>${subHead}<th class="num">TB chung</th><th class="num">Nộp bài</th><th>Mức đánh giá</th><th>Phụ huynh</th><th></th></tr></thead><tbody>${c.sums
-        .map(
-          (x) => `<tr>
-        <td><input type="checkbox" data-sel="${x.student.id}" ${state.selected.has(x.student.id) ? "checked" : ""} aria-label="Chọn ${esc(x.student.name)}"></td>
-        <td><button class="an-link" data-view-student="${x.student.id}">${x.student.name}</button><small>${x.student.id}</small></td>${subCells(x.bySubject)}
-        <td class="num ${scoreCls(x.avg)}">${fmtScore(x.avg)}</td><td class="num">${pct(x.rate)}</td>
-        <td>${x.level ? `<span class="badge ${LEVEL_BADGE[x.level.id]}">${x.level.label}</span>` : "—"}</td>
-        <td><span class="badge ${LINK_BADGE[x.student.link]}">${LINK_LABEL[x.student.link]}</span></td>
-        <td><button class="btn btn-sm" data-send-one="${x.student.id}">Gửi</button></td></tr>`,
-        )
-        .join("")}</tbody>`;
-      return;
-    }
-    title.textContent = "Kết quả theo lớp";
-    sub.textContent = `So sánh các lớp · ${periodLabel()}`;
-    t.innerHTML = `<thead><tr><th>Lớp</th><th class="num">Sĩ số</th>${subHead}<th class="num">TB chung</th><th class="num">Nộp bài</th><th>Phụ huynh liên kết</th><th></th></tr></thead><tbody>${CLASSES.map(
-      (cl) => {
-        const sm = summarize(c.rows.filter((r) => r.s.classId === cl.id)),
-          l = parentLinkStats(studentsOf(cl.id));
-        return `<tr><td>${esc(cl.name)}</td><td class="num">${l.total}</td>${subCells(sm.bySubject)}<td class="num ${scoreCls(sm.avg)}">${fmtScore(sm.avg)}</td><td class="num">${pct(sm.rate)}</td>
-        <td>${l.linked}/${l.total} (${Math.round((l.linked / (l.total || 1)) * 100)}%)</td><td><button class="btn btn-sm" data-view-class="${cl.id}">Xem lớp</button></td></tr>`;
-      },
-    ).join("")}</tbody>`;
+  function renderStudentCard(c) {
+    $('#an-personal').hidden = !state.studentId;
+    if (!state.studentId) { $('#an-student-extra').innerHTML = ''; return; }
+    const sum = c.sums[0], student = sum.student, parent = student.parent, comment = approvedComment(student.id);
+    $('#an-personal-sub').textContent = `${student.name} · ${className(student.classId)} · ${periodLabel()}`;
+    $('#an-student-extra').innerHTML = `<div class="an-extra"><div><h3>Phụ huynh liên kết</h3>${parent ? `<strong>${esc(parent.name)}</strong> (${esc(parent.relation)})<p class="muted">${esc(parent.phone)} · ${esc(parent.email)}</p>` : '<p class="muted">Chưa có thông tin phụ huynh.</p>'}<span class="badge ${LINK_BADGE[student.link]}">${LINK_LABEL[student.link]}</span></div><div><label for="an-student-comment">Nhận xét chung</label><p class="card-sub" id="an-comment-status">${comment?.approved ? 'Nhận xét của giáo viên · đã lưu và duyệt' : 'Nhận xét gợi ý (tự động) · giáo viên có thể sửa trước khi lưu'}</p><textarea class="input" id="an-student-comment" rows="4" maxlength="2000" placeholder="Nhập nhận xét chung về kết quả, tiến bộ và nội dung cần củng cố...">${esc(comment?.text ?? buildComment(sum))}</textarea><button class="btn btn-primary btn-sm" data-approve-student="${esc(student.id)}">Lưu và duyệt nhận xét chung</button><p class="card-sub">Nhận xét đã duyệt được dùng trong báo cáo PDF và kết quả gửi phụ huynh.</p></div></div>`;
   }
 
-  function renderWatch({ sums }) {
-    const list = sums
-      .filter(isWatch)
-      .sort((a, b) => (a.avg ?? 11) - (b.avg ?? 11));
+  function renderWatch({ support }) {
+    const list = [...support].sort((a,b) => (a.avg ?? 11)-(b.avg ?? 11));
     $("#an-watch").innerHTML =
       list
         .map((x) => {
@@ -276,13 +125,14 @@ export function init(root) {
             x.avg != null && x.avg < rule.avgBelow
               ? `Điểm TB ${fmtScore(x.avg)}`
               : "",
+            x.progress != null && x.progress <= -1 ? `Giảm ${fmtScore(Math.abs(x.progress))} điểm so với kỳ trước` : "",
             x.missing >= rule.overdueAtLeast
               ? `${x.missing} bài quá hạn chưa nộp`
               : "",
           ]
             .filter(Boolean)
             .join(" · ");
-          return `<li><div><button class="an-link" data-view-student-full="${x.student.id}">${x.student.name}</button><small>Lớp ${x.student.classId} · ${why}</small></div>
+          return `<li><div><button class="an-link" data-view-student-full="${x.student.id}">${esc(x.student.name)}</button><small>${esc(className(x.student.classId))} · ${why}</small></div>
         <button class="btn btn-sm" data-send-one="${x.student.id}">Gửi PH</button></li>`;
         })
         .join("") ||
@@ -301,32 +151,28 @@ export function init(root) {
   }
   function render() {
     const c = compute();
-    $("#an-scope-label").textContent = `${scopeLabel()} · ${periodLabel()}`;
+    currentDashboard = c;
+    $("#an-scope-label").textContent = `${scopeLabel()} · ${periodLabel()} · ${state.subject ? subjectName(state.subject) : "Tất cả môn"} · ${state.kind || "Tất cả bài"}`;
     $("#an-send-top-label").textContent = state.studentId
       ? "Gửi cho phụ huynh của em"
       : state.classId
-        ? `Gửi cả ${`Lớp ${state.classId}`} cho phụ huynh`
+        ? `Gửi cả ${className(state.classId)} cho phụ huynh`
         : "Gửi kết quả cho phụ huynh";
     renderKpis(c);
     renderCharts();
-    renderTable(c);
+    renderStudentCard(c);
     renderWatch(c);
     renderHistory();
   }
 
   /* ---------- hộp thoại: gửi kết quả cho phụ huynh ---------- */
   function previewHTML(student) {
-    const sum = studentSummary(student.id, {
-      classId: state.classId,
-      subject: state.subject,
-      kind: state.kind,
-      from: periodFrom(state.period),
-    });
+    const sum = target.summaries.get(student.id);
     const on = new Set(
       [...dlg.querySelectorAll("[name=content]:checked")].map((i) => i.value),
     );
     const note = dlg.querySelector("#an-note")?.value.trim();
-    let h = `<p>Kính gửi phụ huynh em <b>${esc(student.name)}</b> (Lớp ${student.classId}),</p><p>Kết quả học tập – ${periodLabel()}:</p>`;
+    let h = `<p>Kính gửi phụ huynh em <b>${esc(student.name)}</b> (${esc(className(student.classId))}),</p><p>Kết quả học tập – ${periodLabel()}:</p>`;
     if (on.has("scores"))
       h += `<table>${SUBJECTS.map((s) => `<tr><td>${s.name}</td><td>${fmtScore(sum.bySubject[s.id].avg)}</td></tr>`).join("")}</table>`;
     if (on.has("level"))
@@ -337,6 +183,7 @@ export function init(root) {
       const comment = approvedComment(student.id);
       h += `<p><b>${comment?.approved ? "Nhận xét của giáo viên" : "Nhận xét gợi ý (tự động)"}:</b> ${esc(comment?.text ?? buildComment(sum))}</p>`;
     }
+    h += `<p>Hoàn thành bài: ${pct(sum.completion.rate)} (${sum.completion.completed}/${sum.completion.total} lượt giao).</p>`;
     if (note) h += `<p>Lời nhắn của giáo viên: ${esc(note)}</p>`;
     return (
       h + `<p>Trân trọng,<br>${esc(ACCOUNT.name)} – ${esc(ACCOUNT.school)}</p>`
@@ -344,6 +191,7 @@ export function init(root) {
   }
   function openSend(t) {
     target = t;
+    target.summaries = new Map(compute().sums.map(s => [s.student.id,s]));
     const rec = t.ids.map((id) => STUDENT_BY_ID[id]).filter(Boolean);
     if (!rec.length) {
       window.Learnova.toast("Chưa có học sinh trong phạm vi đã chọn.");
@@ -367,11 +215,7 @@ export function init(root) {
       <div class="an-review-list">${ok
         .map((student) => {
           const comment = approvedComment(student.id);
-          const sum = studentSummary(student.id, {
-            subject: state.subject,
-            kind: state.kind,
-            from: periodFrom(state.period),
-          });
+          const sum = target.summaries.get(student.id);
           return `<details><summary>${esc(student.name)} · ${comment?.approved ? "Đã duyệt" : "Chưa duyệt"}</summary><label for="review-${student.id}">${comment?.approved ? "Nhận xét của giáo viên" : "Nhận xét gợi ý (tự động)"}</label><textarea class="input" id="review-${student.id}" data-review="${student.id}" maxlength="2000" rows="3">${esc(comment?.text ?? buildComment(sum))}</textarea></details>`;
         })
         .join(
@@ -468,6 +312,9 @@ export function init(root) {
     renderHistory();
   });
 
+  root.addEventListener('input', e => {
+    if (e.target.id === 'an-student-comment') $('#an-comment-status').textContent = 'Đang chỉnh sửa · chưa lưu và duyệt';
+  });
   /* ---------- sự kiện ---------- */
   const change = (k) => (e) => {
     state[k] = e.target.value;
@@ -475,7 +322,6 @@ export function init(root) {
       state.studentId = "";
       fillStudents();
     }
-    state.selected.clear();
     render();
   };
   $("#an-class").addEventListener("change", change("classId"));
@@ -491,7 +337,6 @@ export function init(root) {
   );
   $("#an-reset").addEventListener("click", () => {
     Object.assign(state, defaults);
-    state.selected.clear();
     syncControls();
     render();
   });
@@ -506,30 +351,12 @@ export function init(root) {
       const text = $("#an-student-comment").value.trim();
       if (!text) return window.Learnova.toast("Vui lòng nhập nhận xét.");
       if (approveComment(approveId, text)) {
-        renderTable(compute());
-        window.Learnova.toast("Đã lưu nhận xét của giáo viên.");
+        renderStudentCard(compute());
+        window.Learnova.toast("Đã lưu nhận xét chung của giáo viên.");
       }
       return;
     }
-    const vc = g("data-view-class"),
-      vs = g("data-view-student"),
-      vsf = g("data-view-student-full"),
-      one = g("data-send-one");
-    if (vc) {
-      state.classId = vc;
-      state.studentId = "";
-      state.selected.clear();
-      syncControls();
-      render();
-      return;
-    }
-    if (vs) {
-      state.studentId = vs;
-      syncControls();
-      render();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
+    const vsf = g("data-view-student-full"), one = g("data-send-one");
     if (vsf) {
       state.classId = STUDENT_BY_ID[vsf].classId;
       state.studentId = vsf;
@@ -542,23 +369,6 @@ export function init(root) {
       openSend({ ids: [one], label: STUDENT_BY_ID[one].name });
       return;
     }
-    if (e.target.closest("[data-send-selected]"))
-      openSend({
-        ids: [...state.selected],
-        label: `${state.selected.size} học sinh Lớp ${state.classId}`,
-      });
-  });
-  root.addEventListener("change", (e) => {
-    const sel = e.target.dataset?.sel,
-      all = e.target.hasAttribute?.("data-sel-all");
-    if (!sel && !all) return;
-    if (all) {
-      state.selected = e.target.checked
-        ? new Set(studentsOf(state.classId).map((s) => s.id))
-        : new Set();
-    } else
-      e.target.checked ? state.selected.add(sel) : state.selected.delete(sel);
-    renderTable(compute());
   });
 
   /* ---------- khởi tạo (có thể được mở sẵn từ trang Học sinh) ---------- */
@@ -571,7 +381,7 @@ export function init(root) {
     state.classId = preset.classId || "";
     state.studentId = preset.studentId || "";
   }
-  $("#an-watch-card .card-sub").textContent = `${attentionLabel()}.`;
+  $("#an-watch-card .card-sub").textContent = `${attentionLabel()} hoặc giảm ít nhất 1 điểm so với kỳ trước.`;
   syncControls();
   render();
   if (preset?.focus === "watch") {
