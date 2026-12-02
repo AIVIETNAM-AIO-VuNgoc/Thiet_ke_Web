@@ -5,6 +5,8 @@
    Lưu ý: dùng fetch() + import() nên cần chạy qua máy chủ cục bộ
    (VS Code Live Server, hoặc `python -m http.server`).
    ========================================================= */
+import { getTeacherSession, LOGIN_PAGE } from "./auth.js";
+
 const ROOT = new URL("../../", import.meta.url);
 const url = (path) => new URL(path, ROOT).href;
 
@@ -67,10 +69,27 @@ async function renderRoute() {
   cleanup = mod.init?.(mount) ?? null;
 }
 
-await Promise.all([
-  mountPartial("sidebar", "sidebar-mount"),
-  mountPartial("topbar", "topbar-mount"),
-  mountPartial("footer", "footer-mount"),
-]);
-window.addEventListener("hashchange", renderRoute);
-renderRoute();
+const teacherSession = getTeacherSession();
+if (!teacherSession) {
+  window.location.replace(LOGIN_PAGE);
+} else {
+  if (!teacherSession.isDemo) {
+    const { ACCOUNT } = await import("./data.js");
+    Object.assign(ACCOUNT, {
+      name: teacherSession.name,
+      email: teacherSession.email,
+      initials: teacherSession.name.split(/\s+/).slice(-2).map((part) => part[0]).join("").toUpperCase(),
+      phone: "", school: "", plan: "free", planRenewal: "",
+    });
+  }
+  await Promise.all([
+    mountPartial("sidebar", "sidebar-mount"),
+    mountPartial("topbar", "topbar-mount"),
+    mountPartial("footer", "footer-mount"),
+  ]);
+  window.addEventListener("hashchange", renderRoute);
+  window.addEventListener("pageshow", () => {
+    if (!getTeacherSession()) window.location.replace(LOGIN_PAGE);
+  });
+  renderRoute();
+}

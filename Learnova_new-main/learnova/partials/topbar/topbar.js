@@ -1,5 +1,6 @@
 /* Topbar: tiêu đề/breadcrumb theo trang, menu chuông & menu giáo viên (dữ liệu từ data.js) */
 import { GARDEN, HEALTHY_THRESHOLD, ACCOUNT, PLANS, notifications } from "../../assets/js/data.js";
+import { signOut, LOGIN_PAGE } from "../../assets/js/auth.js";
 
 export function init(root) {
   const $ = (id) => root.querySelector(id);
@@ -46,7 +47,11 @@ export function init(root) {
     root.querySelectorAll("#tb-notif-list li").forEach((li) => li.classList.remove("is-unread"));
     setCount(0);
   });
-  $("#tb-logout").addEventListener("click", () => { closeAll(); window.Learnova.toast("Đã đăng xuất (bản minh họa)"); });
+  $("#tb-logout").addEventListener("click", () => {
+    closeAll();
+    signOut();
+    window.location.replace(LOGIN_PAGE);
+  });
 
   $("#tb-burger").addEventListener("click", (e) => { e.stopPropagation(); document.body.classList.toggle("sidebar-open"); });
   document.addEventListener("click", (e) => {
