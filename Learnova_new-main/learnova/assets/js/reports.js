@@ -8,6 +8,7 @@ export function getLog() {
 }
 export function addLog(entry) {
   const log = [entry, ...getLog()].slice(0, 20);
-  try { localStorage.setItem(KEY, JSON.stringify(log)); } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify(log)); }
+  catch { window.Learnova.toast('Không thể lưu lịch sử trong trình duyệt.'); return null; }
   return log;
 }

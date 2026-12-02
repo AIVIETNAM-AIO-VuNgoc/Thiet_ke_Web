@@ -1,3 +1,4 @@
+import { classTabs, approvedComment, approveComment } from "../../assets/js/learning.js";
 import { STUDENTS, CLASSES, CLASS_BY_ID, SUBJECTS, LINK_LABEL, RELATIONS, ACCOUNT, parentLinkStats, studentsOf, studentSummary, periodFrom,
   fmtDate, fmtScore, pct, saveParent, STUDENT_BY_ID, createStudent, updateStudent, deleteStudent, copyStudentFields, nextStudentCode, toISO, DEMO_NOW } from "../../assets/js/data.js";
 import { enhanceFilter } from "../../assets/js/list-filter.js";
@@ -10,6 +11,7 @@ export function init(root) {
   let page = 1, current = null;
   const $ = (s) => root.querySelector(s);
   const dlg = $("#st-dialog");
+  classTabs(root, "students", () => $("#st-class").value);
   const addDlg = $("#st-add-dialog"), addForm = $("#st-add-form");
   const deleteDlg = $("#st-delete-dialog");
   let editingId = null, copying = false, deletingId = null;
@@ -82,7 +84,8 @@ export function init(root) {
         ${editing ? parentForm : parentView}</div>
       <div class="st-box"><div class="st-box-head"><h3>Kết quả 30 ngày gần nhất</h3><span class="muted">${sum.level?.label ?? "Chưa có điểm"}</span></div>
         <div class="st-subjects">${SUBJECTS.map((x) => `<div><small>${x.name}</small><strong>${fmtScore(sum.bySubject[x.id].avg)}</strong></div>`).join("")}</div>
-        <p class="muted">Nộp bài: ${pct(sum.rate)} (${sum.submitted}/${sum.total}) · Chưa nộp quá hạn: ${sum.missing}</p></div>`;
+        <p class="muted">Nộp bài đã hết hạn: ${pct(sum.rate)} (${sum.dueSubmitted}/${sum.dueTotal}) · Chưa nộp quá hạn: ${sum.missing}</p></div>
+      <div class="st-box"><label for="st-comment">Nhận xét của giáo viên</label><textarea class="input" id="st-comment" rows="3" maxlength="2000">${esc(approvedComment(id)?.text ?? '')}</textarea><button class="btn btn-sm" data-act="comment">Duyệt và lưu nhận xét</button></div>`;
     const foot = $("#st-d-foot");
     foot.innerHTML = editing
       ? `<button class="btn" data-act="cancel">Hủy</button><button class="btn btn-primary" data-act="save">Lưu thông tin</button>`
@@ -95,6 +98,12 @@ export function init(root) {
   dlg.addEventListener("click", (e) => {
     if (e.target === dlg || e.target.closest("[data-close]")) return dlg.close();
     const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
+    if (act === 'comment') {
+      const text = $('#st-comment').value.trim();
+      if (!text) return window.Learnova.toast('Vui lòng nhập nhận xét.');
+      if (approveComment(current.id,text)) window.Learnova.toast('Đã lưu nhận xét của giáo viên.');
+      return;
+    }
     if (act === "edit") openDetail(current.id, true);
     if (act === "cancel") openDetail(current.id, false);
     if (act === "resend") { window.Learnova.toast(`Đã gửi lại lời mời tới ${current.parent.name}`); dlg.close(); }
