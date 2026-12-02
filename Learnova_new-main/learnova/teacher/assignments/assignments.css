@@ -9,6 +9,8 @@
   font-weight: var(--fw-semibold);
   min-width: 240px;
 }
+.asg-table th:last-child, .asg-table .asg-row-actions { text-align: center; }
+.asg-row-actions > button { vertical-align: middle; }
 .asg-table td:first-child small {
   display: block;
   font-weight: var(--fw-regular);
