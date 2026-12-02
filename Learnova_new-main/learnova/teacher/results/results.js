@@ -18,12 +18,13 @@ import {
   getAssignmentPhase,
 } from "../assignments/flows.js";
 import { getDefaultFilters } from "../../assets/js/prefs.js";
-import { classTabs, esc } from "../../assets/js/learning.js";
+import { esc } from "../../assets/js/learning.js";
 import {
   KIND_LABEL,
   correctAnswerText,
   getSubmissionDetail,
   saveSubmissionGrade,
+  synchronizeAutomaticGrades,
 } from "../../assets/js/results-data.js";
 
 const PER_PAGE = 8;
@@ -53,6 +54,7 @@ const ROSTER_TABS = [
 
 export function init(root) {
   hydrateAssignmentsExt();
+  synchronizeAutomaticGrades();
 
   let sessionState = {};
   try {
@@ -161,7 +163,7 @@ export function init(root) {
           return `<tr data-row="${esc(a.id)}" ${started ? "" : 'data-locked="1"'}>
         <td>
           <button class="res-title" data-grade="${esc(a.id)}" ${started ? "" : "disabled"}>${esc(a.title)}</button>
-          <small>Tạo ${fmtDate(a.created)}${qCount ? ` · ${qCount} câu` : ""}${a.grading === "manual" ? " · Giáo viên chấm" : ""}</small>
+          <small>Tạo ${fmtDate(a.created)}${qCount ? ` · ${qCount} câu` : ""}${a.grading === "manual" ? " · Giáo viên chấm" : " · Chấm tự động"}</small>
         </td>
         <td>${esc(subjectName(a.subject))}</td>
         <td>${esc(classLabel(a) || "Chưa gán lớp")}</td>
@@ -170,7 +172,7 @@ export function init(root) {
         <td><div class="res-progress">${started ? `${st.submitted}/${st.expected} học sinh · ${p}%` : `0/${st.expected} học sinh`}<i><b style="width:${started ? p : 0}%"></b></i></div></td>
         <td>${fmtScore(st.avg)}</td>
         <td><span class="badge ${PHASE_CLASS[phase] || ""}">${esc(phase)}</span></td>
-        <td><button class="btn btn-sm btn-primary" data-grade="${esc(a.id)}" ${started ? "" : `disabled title="Bài chưa được giao cho học sinh"`}>Chấm bài${st.pending ? ` (${st.pending})` : ""}</button></td>
+        <td><button class="btn btn-sm btn-primary" data-grade="${esc(a.id)}" ${started ? "" : `disabled title="Bài chưa được giao cho học sinh"`}>${st.pending || !st.submitted ? "Chấm bài" : "Xem kết quả"}${st.pending ? ` (${st.pending})` : ""}</button></td>
       </tr>`;
         })
         .join("") ||
@@ -234,7 +236,7 @@ export function init(root) {
   function statusOf(r) {
     if (r.submitted)
       return r.graded
-        ? { key: "graded", label: "Đã chấm", cls: "" }
+        ? { key: "graded", label: (r.autoGraded ?? (asg.grading === "auto")) ? "Đã tự động chấm" : "Đã chấm", cls: "" }
         : { key: "pending", label: "Chờ chấm", cls: "badge-warning" };
     return isOverdue()
       ? { key: "missing", label: "Quá hạn", cls: "badge-danger" }
@@ -253,11 +255,15 @@ export function init(root) {
     );
   }
 
-  function confirmLeave() {
-    return (
-      !dirty ||
-      confirm("Bài đang chấm chưa được lưu. Bạn có muốn bỏ các thay đổi?")
-    );
+  async function confirmLeave() {
+    if (!dirty) return true;
+    const dialog = $("#rg-leave-dialog");
+    if (dialog.open) return false;
+    dialog.returnValue = "cancel";
+    return new Promise((resolve) => {
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "discard"), { once: true });
+      dialog.showModal();
+    });
   }
 
   function renderStats() {
@@ -343,10 +349,11 @@ export function init(root) {
       ${body}
       <div class="rg-score">
         <label for="sc-${esc(q.id)}">Điểm (0–${q.points})</label>
-        <input class="input" id="sc-${esc(q.id)}" data-score="${esc(q.id)}" data-max="${q.points}" type="number" min="0" max="${q.points}" step="0.5" required value="${it.score ?? ""}">
+        <input class="input" id="sc-${esc(q.id)}" data-score="${esc(q.id)}" data-no="${q.no}" data-max="${q.points}" type="number" min="0" max="${q.points}" step="0.01" required aria-describedby="err-sc-${esc(q.id)}" value="${it.score ?? ""}">
         <button class="btn btn-sm" type="button" data-fill="${esc(q.id)}" data-val="${q.points}">Đủ điểm</button>
         <button class="btn btn-sm" type="button" data-fill="${esc(q.id)}" data-val="0">0 điểm</button>
         <input class="input rg-note" data-note="${esc(q.id)}" maxlength="500" placeholder="Nhận xét cho câu này (không bắt buộc)" value="${esc(it.note)}">
+        <small class="rg-score-error" id="err-sc-${esc(q.id)}" hidden></small>
       </div>
     </article>`;
   }
@@ -371,6 +378,8 @@ export function init(root) {
     const d = getSubmissionDetail(row);
     mount.innerHTML = `<form id="rg-form" data-sid="${esc(row.studentId)}" novalidate>
       ${head}<div class="rg-total"><span id="rg-live-total">${fmtScore(d.total)}</span><small> / ${d.paper.total} điểm</small></div></div>
+      <p class="rg-form-error" id="rg-form-error" role="alert" hidden></p>
+      ${row.graded && (row.autoGraded ?? (asg.grading === "auto")) ? '<p class="rg-note-auto" role="status">Đã tự động chấm. Bạn có thể bổ sung nhận xét hoặc điều chỉnh điểm rồi lưu.</p>' : ""}
       ${d.mismatch != null ? `<p class="rg-note-warn">Điểm tổng đã lưu trước đó là ${fmtScore(d.mismatch)} (chấm ở màn hình khác), chưa khớp điểm từng câu. Hãy rà lại từng câu rồi lưu để đồng bộ.</p>` : ""}
       ${d.allScored ? "" : `<p class="rg-note-warn">Các câu trắc nghiệm, đúng/sai, điền đáp án đã được máy chấm sẵn (có thể sửa). Hãy nhập điểm cho các câu tự luận rồi lưu.</p>`}
       <div class="rg-questions">${d.items.map(questionHTML).join("")}</div>
@@ -396,37 +405,37 @@ export function init(root) {
     if (el) el.textContent = fmtScore(Math.round(total * 100) / 100);
   };
 
-  function selectStudent(id) {
-    if (id !== currentId && !confirmLeave()) return;
+  async function selectStudent(id) {
+    if (id === currentId || !await confirmLeave()) return;
     currentId = id;
     renderRoster();
     renderWork();
   }
 
-  function openAssignment(id) {
+  async function openAssignment(id, studentId) {
     const a = ASSIGNMENT_BY_ID[id];
-    if (!a || !confirmLeave()) return;
+    if (!a || NOT_GRADABLE.has(getAssignmentPhase(a)) || !await confirmLeave()) return;
     asg = a;
     const rows = rowsOf();
     const pending = rows.some((r) => r.submitted && !r.graded);
-    rosterTab = pending ? "pending" : "all";
+    rosterTab = pending && !studentId ? "pending" : "all";
     rosterSearch = "";
     $("#rg-search").value = "";
     $("#rg-name").textContent = a.title;
     $("#rg-meta").textContent =
-      `${subjectName(a.subject)} · ${a.kind} · Lớp ${classLabel(a)} · Hạn nộp ${a.due ? fmtDate(a.due) : "chưa đặt"}${a.grading === "manual" ? " · Giáo viên chấm" : ""}`;
+      `${subjectName(a.subject)} · ${a.kind} · Lớp ${classLabel(a)} · Hạn nộp ${a.due ? fmtDate(a.due) : "chưa đặt"}${a.grading === "manual" ? " · Giáo viên chấm" : " · Chấm tự động"}`;
     $("#res-list").hidden = true;
     $("#res-grade").hidden = false;
     renderStats();
-    const first = visibleRows()[0] || sortedRows().find((r) => r.submitted);
+    const first = rows.find((r) => r.studentId === studentId) || visibleRows()[0] || sortedRows().find((r) => r.submitted);
     currentId = first?.studentId ?? null;
     renderRoster();
     renderWork();
     window.scrollTo(0, 0);
   }
 
-  function backToList() {
-    if (!confirmLeave()) return;
+  async function backToList() {
+    if (!await confirmLeave()) return;
     dirty = false;
     asg = null;
     currentId = null;
@@ -453,14 +462,28 @@ export function init(root) {
     const row = rowsOf().find((r) => r.studentId === form.dataset.sid);
     if (!row) return;
     const inputs = [...form.querySelectorAll("[data-score]")];
-    const bad = inputs.find((i) => !i.checkValidity());
+    let bad = null;
+    for (const input of inputs) {
+      const valid = input.checkValidity();
+      input.setAttribute("aria-invalid", String(!valid));
+      const message = root.querySelector(`[id="err-${input.id}"]`);
+      message.hidden = valid;
+      message.textContent = valid ? "" : input.validity.valueMissing
+        ? `Vui lòng nhập điểm cho câu ${input.dataset.no}.`
+        : `Điểm câu ${input.dataset.no} phải từ 0 đến ${input.dataset.max}, tối đa 2 chữ số thập phân.`;
+      if (!valid && !bad) bad = input;
+    }
+    const error = $("#rg-form-error");
+    error.hidden = !bad;
     if (bad) {
-      bad.reportValidity();
+      error.textContent = "Chưa lưu điểm. Vui lòng kiểm tra các câu được đánh dấu bên dưới.";
+      bad.focus();
       return;
     }
     const res = saveSubmissionGrade(row, collect());
     if (!res.ok) {
-      window.Learnova?.toast(res.error || "Không lưu được điểm.");
+      error.textContent = res.error || "Không lưu được điểm.";
+      error.hidden = false;
       return;
     }
     dirty = false;
@@ -524,7 +547,11 @@ export function init(root) {
     }
     if (e.target.closest("#rg-form")) {
       dirty = true;
-      if (e.target.matches("[data-score]")) liveTotal();
+      if (e.target.matches("[data-score]")) {
+        e.target.removeAttribute("aria-invalid");
+        root.querySelector(`[id="err-${e.target.id}"]`).hidden = true;
+        liveTotal();
+      }
     }
   });
   root.addEventListener("submit", (e) => {
@@ -539,9 +566,14 @@ export function init(root) {
     all[all.indexOf(e.target) + 1]?.focus();
   });
 
-  classTabs(root, "assignments", () => $("#res-class").value);
   renderList();
+  try {
+    const preset = JSON.parse(sessionStorage.getItem("learnova.results.preset") || "null");
+    sessionStorage.removeItem("learnova.results.preset");
+    if (preset?.assignmentId) openAssignment(preset.assignmentId, preset.studentId);
+  } catch { /* Không có bài được chọn từ Tổng quan. */ }
   return () => {
     dirty = false;
+    if ($("#rg-leave-dialog").open) $("#rg-leave-dialog").close("cancel");
   };
 }

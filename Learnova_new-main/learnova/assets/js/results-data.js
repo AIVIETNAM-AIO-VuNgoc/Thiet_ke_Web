@@ -10,7 +10,7 @@
      nhật điểm tổng qua saveGrade() để mọi trang khác thấy cùng một con số.
    Cấu trúc bảng tương ứng nằm trong database/schema.sql.
    ============================================================ */
-import { ASSIGNMENT_BY_ID, QUESTIONS, CLASS_BY_ID } from "./data.js";
+import { ASSIGNMENTS, ASSIGNMENT_BY_ID, JOINED, QUESTIONS, CLASS_BY_ID } from "./data.js";
 import { readStore, writeStore, saveGrade } from "./learning.js";
 
 export const DETAIL_KEY = "learnova.results.detail";
@@ -185,6 +185,30 @@ function authoredQuestions(a) {
       .filter(Boolean)
       .map(normalizeQuestion);
   return [];
+}
+export function assignmentGrading(a) {
+  const questions = authoredQuestions(a);
+  return questions.length
+    ? questions.some((q) => q.kind === "essay") ? "manual" : "auto"
+    : a.grading || "manual";
+}
+
+// Giữ nguyên mọi điểm đã lưu, chỉ tự chấm lượt đã nộp có toàn câu khách quan.
+export function synchronizeAutomaticGrades() {
+  for (const a of ASSIGNMENTS) a.grading = assignmentGrading(a);
+  for (const row of JOINED) {
+    if (!row.submitted || row.graded) continue;
+    const a = ASSIGNMENT_BY_ID[row.assignmentId];
+    if (!a || a.grading !== "auto") continue;
+    const detail = getSubmissionDetail(row);
+    if (!detail.allScored) continue;
+    const result = saveSubmissionGrade(row, {
+      scores: Object.fromEntries(detail.items.map((it) => [it.question.id, it.score])),
+      comment: row.comment || "",
+      automatic: true,
+    });
+    if (!result.ok) break;
+  }
 }
 function pickFromBank(a) {
   const grades = a.grade
@@ -437,7 +461,7 @@ export function getSubmissionDetail(row) {
 }
 
 /* scores: {questionId: số}, notes: {questionId: chữ}. Trả {ok, total} hoặc {ok:false, error}. */
-export function saveSubmissionGrade(row, { scores, notes = {}, comment = "" }) {
+export function saveSubmissionGrade(row, { scores, notes = {}, comment = "", automatic = false }) {
   const a = ASSIGNMENT_BY_ID[row.assignmentId] ?? row.a;
   const paper = buildPaper(a);
   const clean = {};
@@ -466,7 +490,7 @@ export function saveSubmissionGrade(row, { scores, notes = {}, comment = "" }) {
   };
   if (!writeStore(DETAIL_KEY, all))
     return { ok: false, error: "Không thể lưu." };
-  if (!saveGrade(row, clamp(total, 0, MAX_SCORE), comment.trim()))
+  if (!saveGrade(row, clamp(total, 0, MAX_SCORE), comment.trim(), { automatic }))
     return { ok: false, error: "Không thể lưu điểm tổng." };
   return { ok: true, total };
 }

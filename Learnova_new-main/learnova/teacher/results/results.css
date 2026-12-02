@@ -2,6 +2,14 @@
    DANH SÁCH KẾT QUẢ
 ===================================================== */
 
+.rg-form-error, .rg-score-error { color: var(--color-danger, #a52c2c); }
+.rg-form-error { padding: 12px 16px; border: 1px solid currentColor; border-radius: var(--radius-md); }
+.rg-score-error { flex-basis: 100%; font-size: 14px; }
+.rg-score [aria-invalid="true"] { border-color: var(--color-danger, #a52c2c); }
+.rg-note-auto { padding: 12px 16px; background: var(--color-primary-soft); border-radius: var(--radius-md); }
+.rg-leave-dialog { width: min(520px, 94vw); }
+.rg-leave-dialog form { margin: 0; }
+
 .res-head {
   display: flex;
   justify-content: space-between;
