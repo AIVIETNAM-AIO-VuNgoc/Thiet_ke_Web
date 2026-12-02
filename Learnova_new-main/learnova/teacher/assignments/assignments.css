@@ -100,7 +100,7 @@
   gap: 16px;
 }
 .asg-work {
-  background: var(--color-bg);
+  background: var(--color-surface, #fff);
   padding: 16px;
   border-radius: 12px;
   overflow-wrap: anywhere;
@@ -110,4 +110,31 @@
   width: 110px;
   min-width: 110px;
   text-align: center;
+}
+.asg-topic-select,
+.asg-topic-custom {
+  width: 100%;
+}
+.asg-topic-custom {
+  margin-top: 6px;
+}
+.asg-dialog .asg-step:not(.is-active):not(.btn-primary),
+.asg-dialog [data-step]:not(.is-active):not(.btn-primary) {
+  background: var(--color-surface, #fff) !important;
+  border: 1px solid var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+.asg-dialog .asg-step-panel,
+.asg-dialog .asg-panel,
+.asg-dialog .asg-box,
+.asg-dialog .card {
+  background: var(--color-surface, #fff) !important;
+  border: 1px solid var(--color-border) !important;
+}
+.page-asg:not(.is-selecting) .asg-table thead th:nth-child(2) {
+  border-top-left-radius: var(--radius-md, 10px);
+  border-bottom-left-radius: var(--radius-md, 10px);
+}
+.page-asg:not(.is-selecting) .asg-table tbody tr:last-child td:nth-child(2) {
+  border-bottom-left-radius: var(--radius-md, 10px);
 }
