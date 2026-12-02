@@ -24,15 +24,30 @@
   background: var(--color-primary);
   opacity: 0.3;
 }
-.sb-resize:hover, .sb-resize:focus-visible { background: var(--color-primary-soft); }
-.sb-resize:hover::after, .sb-resize:focus-visible::after { opacity: 1; }
-.sidebar-resizing, .sidebar-resizing * { cursor: col-resize !important; user-select: none !important; }
+.sb-resize:hover,
+.sb-resize:focus-visible {
+  background: var(--color-primary-soft);
+}
+.sb-resize:hover::after,
+.sb-resize:focus-visible::after {
+  opacity: 1;
+}
+.sidebar-resizing,
+.sidebar-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
 @media (max-width: 960px) {
-  .sb-resize { display: none; }
-  .sidebar { max-width: calc(100vw - 24px); }
+  .sb-resize {
+    display: none;
+  }
+  .sidebar {
+    max-width: calc(100vw - 24px);
+  }
 }
 
 /* 2. Khu vực Logo & Tên thương hiệu */
+/* Logo: dịch xuống nhẹ, không thay đổi kích thước */
 .sb-brand {
   display: flex;
   align-items: center;
@@ -40,6 +55,7 @@
   height: var(--topbar-h);
   padding: 12px var(--space-6);
   flex-shrink: 0;
+  transform: translateY(5px);
 }
 
 .sb-logo {
@@ -51,9 +67,10 @@
 }
 
 /* 3. Danh sách điều hướng chính (tự giãn để đẩy phần đáy xuống) */
+
 .sb-nav {
   flex: 1;
-  padding: 0 var(--space-3) var(--space-4);
+  padding: 28px var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: 4px;

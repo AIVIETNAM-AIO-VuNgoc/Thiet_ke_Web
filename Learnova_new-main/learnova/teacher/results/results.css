@@ -1,60 +1,88 @@
-/* ===== Danh sách bài (giữ nguyên giao diện trang assignments) ===== */
 .res-head {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: var(--space-4);
   flex-wrap: wrap;
   margin-bottom: var(--space-4);
 }
+
 .page-res {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: 20px;
 }
+
 .page-res .tabs {
   max-width: 100%;
   flex-wrap: wrap;
 }
+
 .page-res > .card {
   min-width: 0;
 }
+
 .page-res > [hidden] {
   display: none;
 }
+
+/* Bảng danh sách bài */
+
+.res-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
 .res-table td:first-child {
   font-weight: var(--fw-semibold);
   min-width: 200px;
 }
+
 .res-table td:first-child small {
   display: block;
+  margin-top: 4px;
   font-weight: var(--fw-regular);
   color: var(--color-muted);
 }
+
 .res-table tbody tr {
   cursor: pointer;
+  transition: background 0.2s ease;
 }
+
+.res-table tbody tr:hover {
+  background: var(--color-surface-2);
+}
+
 .res-table td:last-child {
   width: 1%;
   white-space: nowrap;
 }
+
+/* Tiến độ */
+
 .res-progress {
   min-width: 130px;
   font-size: var(--fs-xs);
   color: var(--color-muted);
 }
+
 .res-progress i {
   display: block;
   height: 6px;
-  margin-top: 5px;
-  border-radius: 3px;
+  margin-top: 7px;
+  border-radius: 6px;
   background: var(--color-chrome);
   overflow: hidden;
 }
+
 .res-progress b {
   display: block;
   height: 100%;
   background: var(--color-primary);
+  border-radius: inherit;
 }
+
 .res-title {
   border: 0;
   padding: 0;
@@ -63,239 +91,419 @@
   text-align: left;
   font-weight: 600;
   text-decoration: underline;
+  cursor: pointer;
 }
+
 .res-foot {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 12px;
+  padding-top: 16px;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 
-/* ===== Chi tiết kết quả & chấm bài ===== */
+/* =====================================================
+   CHI TIẾT KẾT QUẢ VÀ CHẤM BÀI
+===================================================== */
+
+/* Phần tiêu đề */
+
 .rg-top {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: 20px;
   flex-wrap: wrap;
-  margin-bottom: var(--space-4);
+  margin-bottom: 24px;
 }
+
 .rg-title h2 {
   font-size: var(--fs-lg);
+  margin-bottom: 6px;
 }
+
+/* Các thẻ thống kê */
+
 .rg-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  gap: 16px;
+  margin-bottom: 24px;
 }
+
 .rg-stat {
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
+  padding: 16px 18px;
 }
+
 .rg-stat small {
   display: block;
+  margin-bottom: 6px;
   color: var(--color-muted);
   font-size: var(--fs-xs);
 }
+
 .rg-stat strong {
   font-size: var(--fs-lg);
 }
+
+/* Bố cục danh sách sinh viên và khu vực chấm */
+
 .rg-layout {
   display: grid;
   grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: 24px;
   align-items: start;
 }
+
 @media (max-width: 900px) {
   .rg-layout {
     grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
   }
 }
+
+/* =====================================================
+   DANH SÁCH SINH VIÊN
+===================================================== */
+
 .rg-roster {
   display: grid;
-  gap: var(--space-3);
+  gap: 14px;
   min-width: 0;
 }
+
 .rg-roster .tabs button {
-  padding: 6px 12px;
+  padding: 8px 14px;
   font-size: var(--fs-sm);
 }
+
 .rg-students {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: 8px;
   max-height: 620px;
   overflow-y: auto;
 }
+
 .rg-student {
   width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 12px 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
+
 .rg-student:hover {
   background: var(--color-surface-2);
 }
+
 .rg-student.is-active {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
 }
+
 .rg-student b {
   display: block;
   font-weight: var(--fw-semibold);
+  margin-bottom: 4px;
 }
+
 .rg-student small {
   color: var(--color-muted);
 }
+
+/* =====================================================
+   KHU VỰC CHẤM BÀI
+===================================================== */
+
 .rg-work {
   min-width: 0;
   display: grid;
-  gap: var(--space-4);
+
+  /* Khoảng cách giữa các thành phần chấm bài */
+  gap: 20px;
 }
+
+/* Trạng thái chưa chọn sinh viên */
+
 .rg-empty {
-  padding: var(--space-8);
+  padding: 40px 24px;
   text-align: center;
   color: var(--color-muted);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
+
+/* Thông tin sinh viên đang chấm */
+
 .rg-who {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
+  gap: 16px;
   flex-wrap: wrap;
-  padding: var(--space-3) var(--space-4);
+  padding: 16px 20px;
   background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
+
 .rg-total {
   font-size: var(--fs-xl);
   font-weight: var(--fw-bold);
   color: var(--color-primary-dark);
 }
+
 .rg-total small {
   font-size: var(--fs-sm);
   font-weight: var(--fw-regular);
   color: var(--color-muted);
 }
+
+/* Cảnh báo */
+
 .rg-note-warn {
   background: var(--color-warning-bg);
   color: var(--color-warning-text);
   border-radius: var(--radius-md);
-  padding: 10px 12px;
+  padding: 12px 16px;
   font-size: var(--fs-sm);
+  line-height: 1.6;
 }
+
+/* =====================================================
+   TỪNG Ô CÂU HỎI CHẤM BÀI
+===================================================== */
+
 .rg-q {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: var(--space-4);
+
+  /* Tăng khoảng trống bên trong ô */
+  padding: 20px 22px;
+
   background: var(--color-surface);
+
   display: grid;
-  gap: var(--space-3);
+
+  /* Khoảng cách giữa nội dung trong mỗi câu */
+  gap: 16px;
+
+  /* Tạo khoảng cách thị giác khi chuyển giữa các câu */
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
+
+/* Câu trả lời đúng */
+
 .rg-q.is-right {
   border-left: 4px solid var(--color-primary);
 }
+
+/* Câu trả lời sai */
+
 .rg-q.is-wrong {
   border-left: 4px solid var(--color-danger);
 }
+
+/* Câu cần chấm thủ công */
+
 .rg-q.is-manual {
   border-left: 4px solid var(--color-warning-text);
 }
+
+/* Tiêu đề câu hỏi */
+
 .rg-q-head {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 12px;
   flex-wrap: wrap;
   align-items: center;
 }
+
 .rg-q-head small {
   color: var(--color-muted);
 }
+
+/* Nội dung câu hỏi */
+
 .rg-q-text {
   font-weight: var(--fw-semibold);
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
+
+/* =====================================================
+   CÁC PHƯƠNG ÁN TRẢ LỜI
+===================================================== */
+
 .rg-opts {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: 10px;
 }
+
 .rg-opts li {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
-  padding: 8px 12px;
+  padding: 11px 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-bg);
+  line-height: 1.5;
+  transition: background 0.2s ease;
 }
+
+/* Đáp án chính xác */
+
 .rg-opts li.is-key {
   border-color: var(--color-primary-soft-border);
   background: var(--color-primary-soft);
 }
+
+/* Đáp án học sinh chọn nhưng sai */
+
 .rg-opts li.is-picked-wrong {
   border-color: var(--color-danger);
   background: var(--color-danger-soft);
 }
+
 .rg-opts em {
   margin-left: auto;
   font-style: normal;
   font-size: var(--fs-xs);
   color: var(--color-muted);
+  white-space: nowrap;
 }
+
+/* =====================================================
+   ĐÁP ÁN VÀ ĐÁP ÁN CHUẨN
+===================================================== */
+
 .rg-answer {
   background: var(--color-bg);
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 14px 16px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
 .rg-answer small,
 .rg-key small {
   display: block;
+  margin-bottom: 6px;
   color: var(--color-muted);
 }
+
 .rg-key {
   background: var(--color-primary-soft);
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 14px 16px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
+/* =====================================================
+   KHU VỰC NHẬP ĐIỂM VÀ NHẬN XÉT
+===================================================== */
+
 .rg-score {
   display: flex;
-  gap: var(--space-2);
+  gap: 12px;
   align-items: center;
   flex-wrap: wrap;
 }
+
 .rg-score .input {
-  width: 90px;
+  width: 100px;
 }
+
 .rg-score .rg-note {
   flex: 1 1 200px;
   width: auto;
 }
+
+/* =====================================================
+   CHÂN TRANG CHẤM BÀI
+===================================================== */
+
 .rg-foot {
   display: grid;
-  gap: var(--space-3);
+  gap: 16px;
+  padding-top: 8px;
 }
+
 .rg-foot-actions {
   display: flex;
-  gap: var(--space-2);
+  gap: 10px;
   justify-content: flex-end;
   flex-wrap: wrap;
+}
+
+/* =====================================================
+   RESPONSIVE - ĐIỆN THOẠI
+===================================================== */
+
+@media (max-width: 600px) {
+  .rg-top {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .rg-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .rg-stat {
+    padding: 12px;
+  }
+
+  .rg-layout {
+    gap: 16px;
+  }
+
+  .rg-work {
+    gap: 16px;
+  }
+
+  .rg-q {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .rg-who {
+    padding: 14px;
+  }
+
+  .rg-opts {
+    gap: 8px;
+  }
+
+  .rg-opts li {
+    padding: 10px;
+  }
+
+  .rg-foot-actions {
+    justify-content: stretch;
+  }
 }

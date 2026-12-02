@@ -17,6 +17,12 @@ export const DETAIL_KEY = "learnova.results.detail";
 export const MAX_SCORE = 10;
 const PAPER_SIZE = 5;
 const ESSAY_POINTS = 4;
+const MIX_PATTERNS = [
+  ["mc", "tf", "fill", "mc", "tf"],
+  ["mc", "mc", "fill", "tf", "fill"],
+  ["tf", "mc", "fill", "mc", "mc"],
+  ["mc", "tf", "tf", "fill", "mc"],
+];
 const LEVEL_ORDER = { "Nhận biết": 0, "Thông hiểu": 1, "Vận dụng": 2 };
 
 /* Đề tự luận cho các bài giáo viên chấm tay (ngân hàng câu hỏi chưa có đúng đề này). */
@@ -24,6 +30,11 @@ const ESSAY_PROMPTS = {
   a08: "Viết đoạn văn 5–7 câu tả một người thân của em.",
   a11: "Viết đoạn văn 3–4 câu giới thiệu về gia đình em.",
   a14: "Viết đoạn văn 5–6 câu kể lại một câu chuyện em đã được nghe hoặc đọc.",
+  a04: "Một lớp có 24 học sinh xếp thành 4 hàng đều nhau. Hỏi mỗi hàng có bao nhiêu học sinh? Trình bày lời giải.",
+  a12: "Một mảnh vườn hình chữ nhật dài 12 m, rộng 8 m. Tính chu vi và diện tích mảnh vườn. Trình bày lời giải.",
+  a13: "Write 2 sentences about your school bag.",
+  a16: "Write 2 sentences about your pet.",
+  a17: "Write 3 sentences about your best friend.",
 };
 const ESSAY_RUBRIC = {
   van: "Chấm theo tiêu chí: đủ ý, dùng từ gợi tả, câu văn mạch lạc, đúng chính tả.",
@@ -61,6 +72,25 @@ const ESSAY_SENTENCES = {
     "I go to school at seven.",
     "I study English every day.",
     "I go to bed at nine.",
+  ],
+  a04: [
+    "Bài giải",
+    "Số học sinh ở mỗi hàng là:",
+    "24 : 4 = 6 (học sinh)",
+    "Đáp số: 6 học sinh.",
+  ],
+  a12: [
+    "Bài giải",
+    "Chu vi mảnh vườn là: (12 + 8) × 2 = 40 (m)",
+    "Diện tích mảnh vườn là: 12 × 8 = 96 (m²)",
+    "Đáp số: chu vi 40 m; diện tích 96 m².",
+  ],
+  a13: ["My school bag is blue.", "It is big.", "I have books and pens in it."],
+  a16: ["I have a dog.", "Its name is Lucky."],
+  a17: [
+    "My best friend is Nam.",
+    "He is nine years old.",
+    "He likes football.",
   ],
   default: [
     "Em đã đọc kỹ đề bài và làm theo yêu cầu.",
@@ -170,9 +200,20 @@ function pickFromBank(a) {
       dist(x) - dist(y) ||
       hash01(`${a.id}:${x.id}`) - hash01(`${a.id}:${y.id}`),
   );
-  const list = pool
-    .slice(0, manual ? PAPER_SIZE - 1 : PAPER_SIZE)
-    .map(normalizeQuestion);
+  // Mỗi đề trộn nhiều dạng câu (trắc nghiệm, đúng/sai, điền đáp án) theo một mẫu cố định theo mã bài.
+  const pattern = MIX_PATTERNS[
+    Math.floor(hash01(`${a.id}:mix`) * MIX_PATTERNS.length)
+  ].slice(0, manual ? PAPER_SIZE - 1 : PAPER_SIZE);
+  const used = new Set();
+  const list = [];
+  for (const kind of pattern) {
+    const q =
+      pool.find((x) => !used.has(x.id) && kindOf(x) === kind) ??
+      pool.find((x) => !used.has(x.id));
+    if (!q) continue;
+    used.add(q.id);
+    list.push(normalizeQuestion(q));
+  }
   if (manual || !list.length) list.push(essayQuestion(a));
   return list;
 }
