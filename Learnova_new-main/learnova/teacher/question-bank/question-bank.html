@@ -46,12 +46,15 @@
     <button class="btn btn-primary" id="qb-add" type="button">
       + Tạo câu hỏi
     </button>
+    <button class="btn btn-primary" id="qb-toggle-exam" type="button">
+      + Tạo đề
+    </button>
   </div>
 
   <!-- Thanh bộ lọc đã lưu -->
   <div class="qb-saved-filters" id="qb-saved-filters" hidden></div>
 
-  <!-- Thanh Tab + Bộ đếm + Nút soạn đề kiểm tra (chỉ hiện khi đã chọn câu) -->
+  <!-- Thanh Tab + Bộ đếm -->
   <div class="qb-bar">
     <div class="tabs qb-tabs" id="qb-tabs">
       <button class="is-active" data-tab="all" type="button">
@@ -66,18 +69,6 @@
     </div>
     <div class="qb-actions">
       <span class="muted" id="qb-found">Tìm thấy 0 câu</span>
-      <button
-        class="btn btn-primary"
-        id="qb-build-exam"
-        data-href="../assignments/assignments.html"
-        type="button"
-        hidden
-      >
-        <span
-          >Soạn đề kiểm tra (<span id="qb-selected-count">0</span> câu đã
-          chọn)</span
-        >
-      </button>
     </div>
   </div>
 
@@ -87,7 +78,7 @@
         <table class="table qb-table">
           <thead>
             <tr>
-              <th>
+              <th class="qb-check-col">
                 <input
                   type="checkbox"
                   id="qb-check-all"
@@ -108,7 +99,18 @@
       </div>
       <div class="qb-foot">
         <span class="muted" id="qb-range"></span>
-        <div class="pagination" id="qb-pages"></div>
+        <div class="qb-foot-right">
+          <button
+            class="btn btn-primary"
+            id="qb-build-exam"
+            data-href="../assignments/assignments.html"
+            type="button"
+            hidden
+          >
+            <span>Xác nhận tạo đề (<span id="qb-selected-count">0</span>)</span>
+          </button>
+          <div class="pagination" id="qb-pages"></div>
+        </div>
       </div>
     </div>
     <aside class="card qb-preview" id="qb-preview"></aside>
