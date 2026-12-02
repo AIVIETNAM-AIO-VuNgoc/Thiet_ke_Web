@@ -1,56 +1,96 @@
-import { CLASSES, SUBJECTS, PERIODS, STUDENTS, DEMO_NOW, toISO, query, summarize, levelOf, periodFrom, fmtScore, pct } from '../../assets/js/data.js';
-import { esc, chartHTML, buckets, questionAnalysis } from '../../assets/js/learning.js';
+import { esc } from '../../assets/js/learning.js';
+import { fmtScore } from '../../assets/js/data.js';
 
-export function initCharts(root, globalState) {
-  const local = new Map();
-  root.querySelectorAll('[data-chart]').forEach(card => {
-    const id = card.dataset.chart;
-    const controls = document.createElement('div'); controls.className = 'an-chart-controls';
-    controls.innerHTML = `<label>Lớp<select class="select" data-filter="classId"><option value="">Tất cả lớp</option>${CLASSES.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
-      <label>Môn<select class="select" data-filter="subject"><option value="">Tất cả môn</option>${SUBJECTS.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</select></label>
-      <label>Thời gian<select class="select" data-filter="period">${PERIODS.map(p => `<option value="${p.id}">${p.label}</option>`).join('')}</select></label>
-      <label>Loại bài<select class="select" data-filter="kind"><option value="">Tất cả</option><option>Bài tập</option><option>Bài kiểm tra</option></select></label>
-      ${id === 'trend' ? '<label>Độ chi tiết<select class="select" data-filter="grain"><option value="week">Tuần</option><option value="day">Ngày</option><option value="month">Tháng</option></select></label>' : ''}
-      <button class="btn btn-sm" data-follow>Theo bộ lọc chung</button><small class="muted" data-filter-note></small>`;
-    card.querySelector('.card-title').parentElement === card ? card.querySelector('.card-title').after(controls) : card.querySelector('.an-card-head').after(controls);
-    card.addEventListener('change', e => {
-      if (!e.target.dataset.filter) return;
-      const f = {...(local.get(id) || globalState()), [e.target.dataset.filter]:e.target.value};
-      if (e.target.dataset.filter === 'classId' && f.classId !== globalState().classId) f.studentId = '';
-      local.set(id,f); renderCard(card);
-    });
-    controls.querySelector('[data-follow]').addEventListener('click', () => {local.delete(id); renderCard(card);});
+const COLORS = ['#2d6a4a','#4a7fb0','#c9822b','#ab5376','#617333','#7555a3','#26828b','#b65a39'];
+const seriesColor = i => i < COLORS.length ? COLORS[i] : `hsl(${(i*137.508)%360} 48% 38%)`;
+const valueText = (value,unit='') => value == null ? 'Chưa có dữ liệu' : `${fmtScore(value)}${unit === '%' ? '%' : unit ? ` ${unit}` : ''}`;
+const empty = message => `<div class="an-chart-empty"><span aria-hidden="true">◌</span><p>${message}</p></div>`;
+const svgStart = (chart,width,height) => `<svg class="an-plot" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(chart.title)}"><title>${esc(chart.title)}</title>`;
+function dataTable(headers,rows) {
+  return `<details class="an-chart-data"><summary>Xem bảng dữ liệu</summary><div class="table-wrap"><table class="table"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+}
+
+function lineChart(chart) {
+  const {labels,series} = chart, W=640,H=280,L=35,R=18,T=26,B=38;
+  const n=labels.length, x=i=>L+(n === 1 ? (W-L-R)/2 : i*(W-L-R)/(n-1)), y=v=>T+(10-v)/10*(H-T-B);
+  const data = dataTable(['Học sinh / phạm vi',...labels.map(p => p.fullLabel || p.label)],series.map(s => [s.label,...s.values.map(v => valueText(v))]));
+  if (!series.some(s => s.values.filter(v => v != null).length >= 2)) return empty('Chưa đủ dữ liệu để đánh giá xu hướng (cần ít nhất 2 bài đã chấm).')+data;
+  let svg=svgStart(chart,W,H);
+  [0,2,4,6,8,10].forEach(v => {svg+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e6dfcc" stroke-dasharray="3 5"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end">${v}</text>`;});
+  labels.forEach((label,i) => {if (i % Math.max(1,Math.ceil(n/14)) === 0 || i === n-1) svg+=`<text x="${x(i)}" y="${H-12}" text-anchor="middle"><title>${esc(label.fullLabel || label.label)}</title>${esc(label.label)}</text>`;});
+  series.forEach((s,i) => {
+    const color=seriesColor(i); let segment=[];
+    const flush=()=>{if (segment.length>1) svg+=`<polyline fill="none" stroke="${color}" stroke-width="${series.length > 8 ? 1.7 : 2.8}" opacity="${series.length > 8 ? '.65' : '1'}" stroke-linecap="round" stroke-linejoin="round" points="${segment.join(' ')}"/>`;segment=[];};
+    s.values.forEach((v,j) => {if(v == null) flush();else segment.push(`${x(j)},${y(v)}`);});flush();
+    s.values.forEach((v,j) => {if(v != null) svg+=`<circle cx="${x(j)}" cy="${y(v)}" r="${series.length > 8 ? 2.5 : 4}" fill="${color}" stroke="#fcf9f2" stroke-width="1"><title>${esc(s.label)} · ${esc(labels[j].fullLabel || labels[j].label)}: ${valueText(v,'điểm')}</title></circle>`;});
   });
-  function renderCard(card) {
-    const id = card.dataset.chart, f = {...globalState(), ...local.get(id)}, grain = f.grain || 'week';
-    card.querySelectorAll('[data-filter]').forEach(c => c.value = c.dataset.filter === 'grain' ? grain : f[c.dataset.filter] || '');
-    card.querySelector('[data-filter-note]').textContent = `${local.has(id) ? 'Bộ lọc riêng' : 'Theo bộ lọc chung'}${f.studentId ? ' · Học sinh đang chọn' : ''}`;
-    const rows = query({...f, from:periodFrom(f.period)}), sum = summarize(rows);
-    const target = card.querySelector('[data-chart-output]');
-    if (id === 'subjects') {
-      target.innerHTML = chartHTML(SUBJECTS.filter(s => !f.subject || s.id === f.subject).map(s => ({label:s.name, value:sum.bySubject[s.id].avg == null ? null : +sum.bySubject[s.id].avg.toFixed(1)})), {max:10, unit:'', label:'Điểm trung bình theo môn'});
-    } else if (id === 'levels') {
-      const scope = STUDENTS.filter(s => (!f.classId || s.classId === f.classId) && (!f.studentId || s.id === f.studentId));
-      const levels = scope.map(s => levelOf(summarize(rows.filter(r => r.studentId === s.id)).avg)).filter(Boolean);
-      const labels = ['Hoàn thành tốt','Hoàn thành','Chưa hoàn thành'];
-      target.innerHTML = levels.length ? chartHTML(labels.map(label => ({label, value:Math.round(levels.filter(l => l.label === label).length/levels.length*100)})), {label:'Phân bố mức đánh giá'}) : '<p class="muted chart-empty">Chưa có dữ liệu điểm.</p>';
-    } else if (id === 'trend') {
-      const periods = buckets(periodFrom(f.period), toISO(DEMO_NOW), grain);
-      const points = periods.map(b => ({label:b.label, value:summarize(rows.filter(r => r.a.due >= b.from && r.a.due <= b.to && r.a.due <= toISO(DEMO_NOW))).avg}));
-      const valid = points.filter(p => p.value != null);
-      target.innerHTML = valid.length < 2 ? '<p class="muted chart-empty">Chưa đủ dữ liệu để đánh giá xu hướng</p>' : chartHTML(points.map(p => ({...p,value:p.value == null ? null : +p.value.toFixed(1)})), {type:'line',max:10,unit:'',label:'Xu hướng điểm'});
-      root.querySelector('#an-trend-legend').textContent = valid.length >= 2 ? 'Điểm trung bình · thang 0–10' : '';
-    } else if (id === 'rates') {
-      target.innerHTML = chartHTML(CLASSES.filter(c => !f.classId || c.id === f.classId).map(c => {const s = summarize(rows.filter(r => r.s.classId === c.id)); return {label:c.name, value:s.rate == null ? null : Math.round(s.rate*100)};}), {label:'Tỷ lệ nộp bài theo lớp'}) + '<p class="card-sub">Đã nộp / lượt giao bài đã hết hạn; loại bài đang mở khỏi mẫu số.</p>';
-    } else if (id === 'comparison') {
-      const assignments = [...new Map(rows.map(r => [r.a.id,r.a])).values()].sort((a,b) => a.due.localeCompare(b.due));
-      const entries = assignments.map(a => ({a, sum:summarize(rows.filter(r => r.a.id === a.id))}));
-      target.innerHTML = entries.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Bài</th><th>Loại</th><th>Điểm TB</th><th>Số bài chấm</th><th>Tỷ lệ nộp</th></tr></thead><tbody>${entries.map(({a,sum:s}) => `<tr><td>${esc(a.title)}</td><td>${esc(a.kind)}</td><td>${fmtScore(s.avg)}</td><td>${s.scoredCount}</td><td>${pct(s.rate)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted chart-empty">Chưa có dữ liệu.</p>';
-    } else if (id === 'weakness') {
-      const a = questionAnalysis(rows);
-      const table = (items, question = false) => !items.length ? '<p class="muted">Chưa đủ dữ liệu</p>' : `<div class="table-wrap"><table class="table"><thead><tr><th>${question ? 'Câu hỏi' : 'Nội dung'}</th><th>Lượt trả lời</th><th>Đúng</th><th>Sai</th></tr></thead><tbody>${items.map(i => `<tr><td>${esc(question ? i.q.q : i.label)}</td><td>${i.total}</td><td>${pct(1-i.wrong/i.total)}</td><td>${pct(i.wrong/i.total)}</td></tr>`).join('')}</tbody></table></div>`;
-      target.innerHTML = `<p class="card-sub">Chỉ xếp hạng khi có ít nhất 5 lượt trả lời có đáp án đúng/sai cho từng nội dung. Hiện có ${a.attempts} lượt có dữ liệu chi tiết.</p><h3>Chủ đề yếu · tỷ lệ đúng, sai</h3>${table(a.topics)}<h3>Dạng bài yếu</h3>${table(a.types)}<h3>Câu sai nhiều nhất</h3>${table(a.questions.slice(0,10),true)}`;
-    }
+  const legend=`<div class="an-chart-legend">${series.map((s,i)=>`<span><i style="background:${seriesColor(i)}"></i>${esc(s.label)}</span>`).join('')}</div>`;
+  return `<div class="an-chart-viewport">${svg}</svg></div>${legend}${data}`;
+}
+
+function barChart(chart) {
+  const points=chart.points;
+  if (!points.some(p=>p.value != null) || (!chart.max && !points.some(p=>p.value > 0))) return empty('Chưa có dữ liệu trong phạm vi đã chọn.');
+  const W=640,H=280,L=36,R=16,T=30,B=44,n=points.length;
+  const max=chart.max || Math.max(1,...points.map(p=>p.value || 0)), scale=chart.max ? max : Math.ceil(max/4)*4;
+  const width=(W-L-R)/n, y=v=>T+(1-v/scale)*(H-T-B);
+  let svg=svgStart(chart,W,H);
+  [0,.25,.5,.75,1].forEach(t=>{const v=scale*t;svg+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e6dfcc" stroke-dasharray="3 5"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${Number.isInteger(v) ? v : v.toFixed(1)}</text>`;});
+  points.forEach((p,i)=>{
+    const x=L+width*i+width*.22, barWidth=width*.56;
+    if(p.value != null) svg+=`<rect x="${x}" y="${y(p.value)}" width="${barWidth}" height="${(H-T-B)*p.value/scale}" rx="4" fill="${chart.colors?.[i] || COLORS[i%COLORS.length]}"><title>${esc(p.fullLabel || p.label)}: ${valueText(p.value,chart.unit)}</title></rect><text x="${x+barWidth/2}" y="${y(p.value)-9}" text-anchor="middle">${Number.isInteger(p.value) ? p.value : p.value.toFixed(1)}</text>`;
+    svg+=`<text x="${x+barWidth/2}" y="${H-16}" text-anchor="middle"><title>${esc(p.fullLabel || p.label)}</title>${esc(p.label.length>15 ? p.label.slice(0,13)+'…' : p.label)}</text>`;
+  });
+  return `<div class="an-chart-viewport">${svg}</svg></div>`+dataTable(['Nội dung',chart.unit || 'Giá trị'],points.map(p=>[p.fullLabel || p.label,valueText(p.value,chart.unit)]));
+}
+
+function donutChart(chart) {
+  const total=chart.points.reduce((s,p)=>s+p.value,0);
+  if(!total) return empty('Chưa có lượt giao bài trong phạm vi đã chọn.');
+  const colors=['#2d6a4a','#c7bfae','#c9822b'], radius=74,circumference=2*Math.PI*radius;
+  let offset=0,svg=svgStart(chart,340,250);
+  chart.points.forEach((p,i)=>{
+    const share=p.value/total;
+    if(p.value) svg+=`<circle cx="170" cy="120" r="${radius}" fill="none" stroke="${colors[i]}" stroke-width="32" stroke-dasharray="${share*circumference} ${circumference}" stroke-dashoffset="${-offset*circumference}" transform="rotate(-90 170 120)"><title>${esc(p.label)}: ${p.value} lượt · ${Math.round(share*100)}%</title></circle>`;
+    offset+=share;
+  });
+  svg+=`<text x="170" y="119" class="an-donut-total" text-anchor="middle">${Math.round(chart.points[0].value/total*100)}%</text><text x="170" y="141" text-anchor="middle">đã hoàn thành</text></svg>`;
+  return `<div class="an-donut"><div class="an-chart-viewport">${svg}</div><ul>${chart.points.map((p,i)=>`<li><span><i style="background:${colors[i]}"></i>${esc(p.label)}</span><b>${p.value} <small>· ${Math.round(p.value/total*100)}%</small></b></li>`).join('')}</ul></div>`+dataTable(['Trạng thái','Số lượt','Tỷ lệ'],chart.points.map(p=>[p.label,p.value,`${Math.round(p.value/total*100)}%`]));
+}
+
+function horizontalChart(chart) {
+  if(!chart.points.length) return empty('Chưa đủ dữ liệu để phân tích trong phạm vi đã chọn.');
+  const chunks=[];
+  for(let offset=0;offset<chart.points.length;offset+=12) {
+    const points=chart.points.slice(offset,offset+12),W=640,H=points.length*38+36,L=195,R=56;
+    const max=chart.max || 10; let svg=svgStart(chart,W,H);
+    points.forEach((p,i)=>{
+      const y=12+i*38, label=p.fullLabel ? p.label : p.label.length>24 ? p.label.slice(0,22)+'…' : p.label;
+      svg+=`<text x="${L-12}" y="${y+15}" text-anchor="end"><title>${esc(p.fullLabel || p.label)}</title>${esc(label)}</text><rect x="${L}" y="${y}" width="${W-L-R}" height="22" rx="5" fill="#ede7d9"/>`;
+      const width=(W-L-R)*p.value/max;
+      svg+=`<rect x="${L}" y="${y}" width="${width}" height="22" rx="5" fill="#2d6a4a"><title>${esc(p.fullLabel || p.label)}: ${valueText(p.value,chart.unit)}</title></rect>`;
+      if(chart.type==='stacked') svg+=`<rect x="${L+width}" y="${y}" width="${W-L-R-width}" height="22" fill="#d9ae6b"><title>Sai: ${100-p.value}% · ${p.wrong}/${p.count} lượt</title></rect>`;
+      svg+=`<text x="${W-R+10}" y="${y+15}">${p.value.toFixed(1)}${chart.unit==='%' ? '%' : ''}</text>`;
+    });
+    chunks.push(`<div class="an-chart-chunk">${svg}</svg></div>`);
   }
-  return () => root.querySelectorAll('[data-chart]').forEach(renderCard);
+  const legend=chart.type==='stacked' ? '<div class="an-chart-legend"><span><i style="background:#2d6a4a"></i>Đúng</span><span><i style="background:#d9ae6b"></i>Sai</span></div>' : '';
+  return `<div class="an-chart-viewport an-chart-scroll">${chunks.join('')}</div>${legend}`+dataTable(['Nội dung',chart.type==='stacked' ? 'Tỷ lệ đúng' : chart.unit || 'Điểm'],chart.points.map(p=>[p.fullLabel || p.label,valueText(p.value,chart.unit)]));
+}
+
+export function renderChart(chart) {
+  if(chart.type==='line') return lineChart(chart);
+  if(chart.type==='donut') return donutChart(chart);
+  if(chart.type==='horizontal' || chart.type==='stacked') return horizontalChart(chart);
+  return barChart(chart);
+}
+export function chartCard(chart,index=0) {
+  return `<article class="card an-chart-card" data-chart="${index+1}" data-chart-type="${chart.type}"><div class="an-card-head"><div><span class="an-eyebrow">BIỂU ĐỒ ${String(index+1).padStart(2,'0')}</span><h2 class="card-title">${esc(chart.title)}</h2></div><span class="an-chart-unit">${chart.unit || 'Lượt giao'}</span></div><div data-chart-output>${renderChart(chart)}</div>${chart.note ? `<p class="an-chart-note">${esc(chart.note)}</p>` : ''}</article>`;
+}
+export function initCharts(root,getDashboard) {
+  return () => {
+    const dashboard=getDashboard();
+    root.querySelector('#an-charts').innerHTML=dashboard.charts.map(chartCard).join('');
+    root.querySelector('#an-charts').dataset.mode=dashboard.mode;
+  };
 }
