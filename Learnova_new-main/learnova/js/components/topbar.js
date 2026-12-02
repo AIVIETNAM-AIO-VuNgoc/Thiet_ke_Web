@@ -19,7 +19,7 @@ componentDidMount(){this.close=e=>{if(e.type==='keydown'?e.key==='Escape':!e.com
 componentWillUnmount(){document.removeEventListener('click',this.close);document.removeEventListener('keydown',this.close);}
 
 renderVals() {
-const notices=Learnova.notifications.all();
+const notices=Learnova.notifications.forBell();
 const s = this.state, back = this.props.back ?? '';
 const list = [['Cô Nguyễn Thu Lan','Toán 3A'],['Thầy Lê Quốc Bảo','Tiếng Việt 3A'],['Cô Phạm Hà My','Tiếng Anh 3C'],['Thầy Đỗ Minh Khang','Khoa học 3A']];
 const teachers = list.map(([who, cls], k) => ({ who, cls, pick: () => this.setState({ pick: k, msg: '', status: '' }) }));
@@ -27,7 +27,7 @@ const t = list[s.pick] ?? ['', ''];
 return { unread:notices.filter(n=>!n.read).length, hasUnread:notices.some(n=>!n.read),
 hasParent:!!this.props.parentHref,parentHref:this.props.parentHref,parentLabel:this.props.parentLabel,
 notify:s.notify, toggleNotify:()=>this.setState({notify:!s.notify,open:false}),
-notices:notices.map(n=>({...n,css:n.read?'is-read':'is-unread',read:()=>Learnova.notifications.mark(n.id)})),
+notices:notices.map(n=>({...n,css:n.read?'is-read':'is-unread',read:()=>{Learnova.notifications.mark(n.id);if(n.invitationId)location.href=Learnova.pageUrl("Notifications");}})),
 readAll:()=>Learnova.notifications.markAll(),notificationPage:Learnova.pageUrl('Notifications'),home:Learnova.pageUrl('Main'),
 expanded:window.matchMedia('(max-width:960px)').matches?document.body.classList.contains('sidebar-open'):!document.body.classList.contains('sidebar-collapsed'),
 chevron:document.body.classList.contains('sidebar-collapsed')||window.matchMedia('(max-width:960px)').matches&&!document.body.classList.contains('sidebar-open')?'»':'«',menu: toggleMenu, heading: this.props.heading ?? 'Tổng quan', sub: this.props.sub ?? 'Thứ Bảy, 28/11/2026', back, hasBack: back !== '',

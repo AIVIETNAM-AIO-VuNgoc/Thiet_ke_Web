@@ -17,10 +17,10 @@
 <template id="page-template">
 <div class="p-1 app-shell">
 <aside class="sidebar"><template data-component="Sidebar" active="classes"></template></aside>
-<div class="topbar"><template data-component="Topbar" back="../overview/overview.html" heading="Lớp học của tôi" sub="4 lớp đang tham gia"></template></div>
+<div class="topbar"><template data-component="Topbar" back="../overview/overview.html" heading="Lớp học của tôi" sub="{{classCount}} lớp đang tham gia"></template></div>
 <main class="p-3 app-main">
 <div class="p-4">
-<div class="p-9">
+<template data-if="empty"><p>Em chưa tham gia lớp nào. Mở Thông báo để chấp nhận lời mời hoặc dùng liên kết giáo viên chia sẻ.</p></template><div class="p-9">
 <template data-each="list" data-as="c">
 <article style="padding: 18px; border-radius: 16px; background: #FCFAF4; border: 2px solid {{c.ring}}">
 <template data-if="c.open"><div class="p-10"><template data-component="Bubble" text="{{c.hello}}" tone="{{c.health}}" action="{{c.none}}"></template></div></template>
@@ -28,7 +28,7 @@
 <button onClick="{{c.pick}}" aria-expanded="{{c.open}}" aria-label="{{c.aria}}" style="flex: none; align-self: flex-start; padding: 6px; border: 0; border-radius: 14px; background: {{c.tile}}; cursor: pointer"><template data-component="Tree" variant="{{c.variant}}" stage="{{c.stage}}" health="{{c.health}}" wave="{{c.wave}}" size="{{c.size}}"></template></button>
 <div class="p-12"><div class="p-13">{{c.name}}</div><div class="p-14">{{c.subject}} · {{c.teacher}}</div><div class="p-15">{{c.state}} · {{c.pct}}%</div><div class="p-16"><div style="height: 8px; border-radius: 4px; background: #286B4E; width: {{c.pct}}%"></div></div><div class="p-17">Chưa hoàn thành: <b>{{c.todo}} bài</b></div></div>
 </div>
-<template data-if="c.open"><div class="p-18">Tiến độ cây: <b>{{c.pct}}%</b><br>Bài tập chưa hoàn thành: <b>{{c.todo}}</b><br>Điểm trung bình: <b>{{c.avg}}</b><br><a class="p-19" href="../class-detail/class-detail.html">Vào lớp học</a></div></template>
+<template data-if="c.open"><div class="p-18">Tiến độ cây: <b>{{c.pct}}%</b><br>Bài tập chưa hoàn thành: <b>{{c.todo}}</b><br>Điểm trung bình: <b>{{c.avg}}</b><br><a class="p-19" href="{{c.href}}">Vào lớp học</a></div></template>
 </article>
 </template>
 </div>

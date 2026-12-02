@@ -1920,14 +1920,16 @@ function studentFields(input, { restoring = false, excludeId } = {}) {
   const dob = String(input.dob ?? ""),
     date = toDate(dob);
   if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(dob) ||
-    Number.isNaN(date.getTime()) ||
-    toISO(date) !== dob ||
-    dob > toISO(DEMO_NOW) ||
-    dob < "1900-01-01"
+    !(restoring && input.enrollmentId && !dob) && (
+      !/^\d{4}-\d{2}-\d{2}$/.test(dob) ||
+      Number.isNaN(date.getTime()) ||
+      toISO(date) !== dob ||
+      dob > toISO(DEMO_NOW) ||
+      dob < "1900-01-01"
+    )
   )
     throw new Error("Ngày sinh không hợp lệ hoặc nằm trong tương lai.");
-  if (!["Nam", "Nữ"].includes(input.gender))
+  if (!["Nam", "Nữ"].includes(input.gender) && !(restoring && input.enrollmentId && !input.gender))
     throw new Error("Vui lòng chọn giới tính học sinh.");
   let parent = null;
   if (input.parent) {
@@ -1957,6 +1959,7 @@ function studentFields(input, { restoring = false, excludeId } = {}) {
     link: parent ? "pending" : "none",
     status: "Hoạt động",
     joined: toISO(DEMO_NOW),
+    ...(input.enrollmentId ? { enrollmentId:input.enrollmentId, email:input.email } : {}),
     ability: { toan: 0, van: 0, anh: 0 },
     dil: 0,
   };
@@ -2244,3 +2247,20 @@ for (const report of REPORT_LOG_SEED) {
   report.count = report.recipients.length;
 }
 GARDEN = getGarden();
+// Danh sách lớp chỉ nhận học sinh sau khi chính tài khoản đó chấp nhận.
+export function syncEnrollments() {
+  try {
+    const data = JSON.parse(localStorage.getItem("learnova.enrollment.v1") || '{"invitations":[]}');
+    for (const item of data.invitations || []) {
+      const id = item.studentId || `EN_${String(item.id).replace(/-/g, "").toUpperCase()}`;
+      if (item.status !== "accepted" || !CLASS_BY_ID[item.classId] || STUDENT_BY_ID[id] || DELETED_STUDENT_IDS.has(id)) continue;
+      const enrolled = {id, name:item.name, email:item.email, classId:item.classId, dob:"", gender:"", parent:null, link:"none", status:"Hoạt động", joined:item.respondedAt?.slice(0,10) || toISO(DEMO_NOW), ability:{toan:0,van:0,anh:0}, dil:0, enrollmentId:item.id};
+      STUDENTS.push(enrolled); STUDENT_BY_ID[id] = enrolled;
+    }
+    GARDEN = getGarden();
+  } catch { /* Không thay đổi danh sách nếu kho lời mời không đọc được. */ }
+}
+syncEnrollments();
+if (typeof window !== "undefined") window.addEventListener("storage", event => {
+  if (event.key === "learnova.enrollment.v1") { syncEnrollments(); notifyDataChange(); }
+});
