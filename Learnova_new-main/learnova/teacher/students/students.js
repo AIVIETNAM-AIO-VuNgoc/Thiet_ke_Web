@@ -1,4 +1,4 @@
-import { classTabs, approvedComment, approveComment } from "../../assets/js/learning.js";
+import { approvedComment, approveComment } from "../../assets/js/learning.js";
 import { STUDENTS, CLASSES, CLASS_BY_ID, SUBJECTS, LINK_LABEL, RELATIONS, ACCOUNT, parentLinkStats, studentsOf, studentSummary, periodFrom,
   fmtDate, fmtScore, pct, saveParent, STUDENT_BY_ID, createStudent, updateStudent, deleteStudent, copyStudentFields, nextStudentCode, toISO, DEMO_NOW } from "../../assets/js/data.js";
 import { enhanceFilter } from "../../assets/js/list-filter.js";
@@ -11,7 +11,6 @@ export function init(root) {
   let page = 1, current = null;
   const $ = (s) => root.querySelector(s);
   const dlg = $("#st-dialog");
-  classTabs(root, "students", () => $("#st-class").value);
   const addDlg = $("#st-add-dialog"), addForm = $("#st-add-form");
   const deleteDlg = $("#st-delete-dialog");
   let editingId = null, copying = false, deletingId = null;

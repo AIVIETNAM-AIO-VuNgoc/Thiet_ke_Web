@@ -1,5 +1,5 @@
 /* Learnova – Landing page
-   Chỉ gồm các phần có tương tác: menu điện thoại, tab vai trò, câu hỏi thử, hỏi đáp. */
+   Tương tác: menu điện thoại, tab vai trò, câu hỏi thử, hỏi đáp và nút về đầu trang. */
 (() => {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
@@ -133,4 +133,13 @@
   faq.forEach((d) => d.addEventListener("toggle", () => {
     if (d.open) faq.forEach((o) => { if (o !== d) o.open = false; });
   }));
+
+  /* ---------- 5. Nút nổi về đầu trang khi đã cuộn xuống ---------- */
+  const backToTop = $(".back-to-top");
+  if (backToTop) {
+    const updateBackToTop = () => { backToTop.hidden = window.scrollY < 400; };
+    window.addEventListener("scroll", updateBackToTop, { passive: true });
+    window.addEventListener("pageshow", updateBackToTop);
+    updateBackToTop();
+  }
 })();
