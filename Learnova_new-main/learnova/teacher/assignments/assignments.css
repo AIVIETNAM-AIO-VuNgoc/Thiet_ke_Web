@@ -1,0 +1,6 @@
+.asg-head { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4); }
+.asg-table td:first-child { font-weight: var(--fw-semibold); min-width: 240px; }
+.asg-table td:first-child small { display: block; font-weight: var(--fw-regular); color: var(--color-muted); }
+.asg-progress { min-width: 170px; font-size: var(--fs-xs); color: var(--color-muted); }
+.asg-progress i { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--color-chrome); overflow: hidden; }
+.asg-progress b { display: block; height: 100%; background: var(--color-primary); }

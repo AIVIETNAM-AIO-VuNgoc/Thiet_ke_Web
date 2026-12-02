@@ -1,0 +1,19 @@
+<section class="page-classes">
+  <div class="toolbar">
+    <input class="input grow" id="cl-search" type="search" placeholder="Tìm kiếm theo tên lớp, mã lớp...">
+    <select class="select" id="cl-grade"><option value="">Tất cả khối</option></select>
+    <button class="btn btn-primary" id="cl-add">+ Thêm lớp</button>
+  </div>
+  <div class="stat-grid cl-stats" id="cl-stats"></div>
+  <div class="card">
+    <h2 class="card-title">Các lớp đang quản lý</h2>
+    <p class="card-sub">Chọn Chi tiết để xem danh sách học sinh và phụ huynh của lớp.</p>
+    <div class="table-wrap cl-table">
+      <table class="table">
+        <thead><tr><th>Tên lớp</th><th>Mã lớp</th><th>Sĩ số</th><th>Phụ huynh liên kết</th><th>Trạng thái</th><th>Hoạt động gần đây</th><th>Thao tác</th></tr></thead>
+        <tbody id="cl-body"></tbody>
+      </table>
+    </div>
+    <div class="cl-foot"><span class="muted" id="cl-total"></span><div class="pagination"><button class="is-active">1</button></div></div>
+  </div>
+</section>

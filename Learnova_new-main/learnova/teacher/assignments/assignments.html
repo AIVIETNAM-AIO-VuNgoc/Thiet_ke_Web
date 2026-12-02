@@ -1,0 +1,21 @@
+<section class="page-asg">
+  <div class="card">
+    <div class="asg-head">
+      <div class="tabs" id="asg-tabs"></div>
+      <button class="btn btn-primary" id="asg-add">+ Tạo bài mới</button>
+    </div>
+    <div class="toolbar">
+      <input class="input grow" id="asg-search" type="search" placeholder="Tìm theo tên bài...">
+      <select class="select" id="asg-class"><option value="">Lớp: Tất cả</option></select>
+      <select class="select" id="asg-subject"><option value="">Môn: Tất cả</option></select>
+      <select class="select" id="asg-kind"><option value="">Loại bài: Tất cả</option><option>Bài tập</option><option>Bài kiểm tra</option></select>
+      <select class="select" id="asg-sort"><option value="new">Sắp xếp: Mới nhất</option><option value="due">Hạn nộp gần nhất</option></select>
+    </div>
+    <div class="table-wrap">
+      <table class="table asg-table">
+        <thead><tr><th>Tên bài</th><th>Môn</th><th>Lớp</th><th>Loại</th><th>Hạn nộp</th><th>Tiến độ</th><th>Điểm TB</th><th>Trạng thái</th></tr></thead>
+        <tbody id="asg-body"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
