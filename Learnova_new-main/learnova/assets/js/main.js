@@ -6,6 +6,7 @@
    (VS Code Live Server, hoặc `python -m http.server`).
    ========================================================= */
 import { getTeacherSession, LOGIN_PAGE } from "./auth.js";
+import "./learning.js";
 
 const ROOT = new URL("../../", import.meta.url);
 const url = (path) => new URL(path, ROOT).href;

@@ -227,9 +227,9 @@ export const periodFrom = (id) => {
   const p = PERIODS.find((x) => x.id === id);
   return p?.days ? toISO(new Date(DEMO_NOW.getTime() - p.days * 86400e3)) : SCHOOL_YEAR_START;
 };
-export function query({ classId, studentId, subject, from, to } = {}) {
+export function query({ classId, studentId, subject, kind, from, to } = {}) {
   return JOINED.filter((r) => (!classId || r.s.classId === classId) && (!studentId || r.studentId === studentId)
-    && (!subject || r.a.subject === subject) && (!from || r.a.due >= from) && (!to || r.a.due <= to));
+    && (!subject || r.a.subject === subject) && (!kind || r.a.kind === kind) && (!from || r.a.due >= from) && (!to || r.a.due <= to));
 }
 export function summarize(rows) {
   const total = rows.length, submitted = rows.filter((r) => r.submitted).length;
@@ -237,7 +237,10 @@ export function summarize(rows) {
   const mean = (rs) => (rs.length ? rs.reduce((t, r) => t + r.score, 0) / rs.length : null);
   const bySubject = {};
   SUBJECTS.forEach((sub) => { const rs = scored.filter((r) => r.a.subject === sub.id); bySubject[sub.id] = { avg: mean(rs), count: rs.length }; });
-  return { total, submitted, rate: total ? submitted / total : null, avg: mean(scored), scoredCount: scored.length, bySubject,
+  const dueRows = rows.filter((r) => endOfDay(r.a.due) <= DEMO_NOW);
+  const dueSubmitted = dueRows.filter((r) => r.submitted).length;
+  return { total, submitted, dueTotal: dueRows.length, dueSubmitted, openTotal: total - dueRows.length,
+    rate: dueRows.length ? dueSubmitted / dueRows.length : null, avg: mean(scored), scoredCount: scored.length, bySubject,
     missing: rows.filter((r) => !r.submitted && endOfDay(r.a.due) < DEMO_NOW).length,
     pending: rows.filter((r) => r.submitted && !r.graded).length };
 }
@@ -376,6 +379,7 @@ export const QUESTIONS = [
 
 /* Lưu sau khi sinh dữ liệu demo để việc tải lại không làm đổi kết quả học tập. */
 const CLASSES_KEY = "learnova.classes.v1";
+const notifyDataChange = () => globalThis.document?.dispatchEvent(new Event("learnova:data"));
 const DELETED_STUDENT_IDS = new Set();
 const studentNumber = (id) => new RegExp(`^HS${DEMO_NOW.getFullYear()}(\\d+)$`).exec(id)?.[1] ?? 0;
 let lastStudentSequence = Math.max(0, ...STUDENTS.map((s) => Number(studentNumber(s.id))));
@@ -415,6 +419,7 @@ export function createClass(input) {
   persistClasses([...CLASSES, c]);
   CLASSES.push(c); CLASS_BY_ID[c.id] = c;
   GARDEN = getGarden();
+  notifyDataChange();
   return c;
 }
 export function updateClass(id, input) {
@@ -424,6 +429,7 @@ export function updateClass(id, input) {
   persistClasses(CLASSES.map((item) => item.id === id ? { ...item, ...fields } : item));
   Object.assign(c, fields);
   GARDEN = getGarden();
+  notifyDataChange();
   return c;
 }
 export function deleteClass(id, destinationId = "") {
@@ -439,6 +445,7 @@ export function deleteClass(id, destinationId = "") {
   CLASSES.splice(0, CLASSES.length, ...remaining);
   delete CLASS_BY_ID[id];
   GARDEN = getGarden();
+  notifyDataChange();
 }
 export function setClassStatus(id, status) {
   const c = CLASS_BY_ID[id];
@@ -447,6 +454,7 @@ export function setClassStatus(id, status) {
   persistClasses(CLASSES.map((item) => item.id === id ? { ...item, status } : item));
   c.status = status;
   GARDEN = getGarden();
+  notifyDataChange();
   return c;
 }
 export function nextStudentCode() {
@@ -497,6 +505,7 @@ export function updateStudent(id, input) {
   persistClasses(CLASSES, Object.fromEntries(all.map((item) => [item.id, item.classId])), all, "học sinh");
   Object.assign(s, next);
   GARDEN = getGarden();
+  notifyDataChange();
   return s;
 }
 export function copyStudentFields(id) {
@@ -520,6 +529,7 @@ export function deleteStudent(id) {
   DELETED_STUDENT_IDS.add(id);
   removeStudentFromMemory(id);
   GARDEN = getGarden();
+  notifyDataChange();
 }
 try {
   const saved = JSON.parse(localStorage.getItem(CLASSES_KEY) || "null");

@@ -1,10 +1,16 @@
 /* Topbar: tiêu đề/breadcrumb theo trang, menu chuông & menu giáo viên (dữ liệu từ data.js) */
-import { GARDEN, HEALTHY_THRESHOLD, ACCOUNT, PLANS, notifications } from "../../assets/js/data.js";
+import { classSubmitRate, HEALTHY_THRESHOLD, ACCOUNT, PLANS, notifications } from "../../assets/js/data.js";
+import { activeClasses } from '../../assets/js/learning.js';
 import { signOut, LOGIN_PAGE } from "../../assets/js/auth.js";
 
 export function init(root) {
   const $ = (id) => root.querySelector(id);
   const heading = $("#tb-heading"), crumbs = $("#tb-crumbs"), health = $("#tb-health");
+  function refreshHealth() {
+    const classes = activeClasses(), healthy = classes.filter(c => Math.round(classSubmitRate(c.id)*100) >= HEALTHY_THRESHOLD).length;
+    $('#tb-health-text').textContent = `${healthy}/${classes.length} cây khỏe`;
+  }
+  document.addEventListener('learnova:data', refreshHealth);
 
   /* thông tin tài khoản */
   const planName = PLANS.find((p) => p.id === ACCOUNT.plan)?.name ?? ACCOUNT.plan;
@@ -22,8 +28,7 @@ export function init(root) {
   document.addEventListener("learnova:page", ({ detail }) => {
     heading.textContent = detail.title;
     crumbs.innerHTML = [...detail.crumbs, ...(detail.crumbs.length > 1 ? [detail.title] : [])].map((c) => `<span>${c}</span>`).join("");
-    const healthy = GARDEN.filter((c) => c.pct >= HEALTHY_THRESHOLD).length;
-    $("#tb-health-text").textContent = `${healthy}/${GARDEN.length} cây khỏe`;
+    refreshHealth();
     health.hidden = false;
     closeAll();
   });
