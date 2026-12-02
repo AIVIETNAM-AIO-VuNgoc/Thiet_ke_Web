@@ -17,6 +17,7 @@ import {
   persistAssignmentExt,
   removeAssignmentExt,
 } from "./flows.js";
+import { getDefaultFilters } from "../../assets/js/prefs.js";
 import { classTabs, esc } from "../../assets/js/learning.js";
 
 const PER_PAGE = 8;
@@ -75,7 +76,12 @@ export function init(root) {
     CLASSES.some((c) => c.id === sessionState.classId)
   )
     $("#asg-class").value = sessionState.classId;
-  if (sessionState.subject) $("#asg-subject").value = sessionState.subject;
+  const preferred = getDefaultFilters().subject;
+  const subject =
+    sessionState.subject ??
+    (SUBJECTS.some((s) => s.id === preferred) ? preferred : "");
+  // Mở bài từ thông báo/lớp học thì không áp bộ lọc môn mặc định.
+  $("#asg-subject").value = preset ? sessionState.subject || "" : subject;
   if (sessionState.kind) $("#asg-kind").value = sessionState.kind;
   if (sessionState.sort) $("#asg-sort").value = sessionState.sort;
 

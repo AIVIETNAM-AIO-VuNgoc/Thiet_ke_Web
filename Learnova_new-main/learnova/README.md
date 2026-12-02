@@ -1,5 +1,14 @@
 # Learnova – giao diện giáo viên tiểu học (lớp 1–5, 3 môn: Toán, Tiếng Việt, Tiếng Anh)
 
+Bản đầy đủ duy nhất dùng để chạy và phát triển nằm tại
+`Learnova_new-main/learnova` (tính từ gốc repository).
+
+Bản tích hợp giữ giao diện landing page, đăng nhập, đăng ký và theme chung;
+bổ sung Cài đặt (`index.html#/settings`), Trợ giúp (`index.html#/support`),
+tùy chọn cỡ chữ/bộ lọc/ngưỡng theo dõi, cùng các cập nhật trang giáo viên.
+
+Chạy toàn bộ kiểm thử từ thư mục này bằng `node --test tests/*.test.mjs`.
+
 Chạy bằng máy chủ cục bộ (trang nạp partial bằng fetch/import nên không mở trực tiếp file:// được):
 
     cd learnova
@@ -58,8 +67,18 @@ Kiểm tra luồng đăng ký/đăng nhập bằng `node --test tests/auth.test.
 - teacher/<trang>/       : overview, classes, students, question-bank, assignments, analytics, profile, billing, policy, terms
 
 ## Dữ liệu minh họa
-- 5 lớp (1A, 2B, 3A, 4C, 5A), 165 học sinh, 18 bài, ~560 lượt nộp bài sinh tự động (cố định, lần nào mở cũng giống nhau).
+- 10 lớp, 265 học sinh và 33 bài; các lớp đều có bài tập và kết quả học tập mẫu. Có đủ ba trạng thái lớp, ba trạng thái liên kết phụ huynh và tài khoản học sinh tạm khóa để kiểm thử bộ lọc.
+- Bộ dữ liệu mới áp dụng khi chưa có dữ liệu lưu. Nếu trình duyệt đã lưu danh sách cũ, ứng dụng giữ nguyên để không ghi đè thông tin của bạn. Dùng cửa sổ riêng tư để kiểm thử bộ mẫu mới.
 - "Hôm nay" của bản demo là 28/11/2026 (DEMO_NOW trong data.js).
 - Đổi `ACCOUNT.plan` thành "free" để thử khóa tính năng gửi kết quả cho phụ huynh (gói Pro).
 - Ngưỡng mức đánh giá: RESULT_LEVELS; ngưỡng cây khỏe/nở hoa: HEALTHY_THRESHOLD, BLOOM_THRESHOLD.
 - Thông tin phụ huynh chỉnh sửa trong trang Học sinh được lưu trong trình duyệt (localStorage).
+
+## Thao tác trên danh sách học sinh
+
+- Hàng đầu có Thêm học sinh và Thao tác; bộ lọc nằm ở hàng kế tiếp. Chọn Xóa học sinh hoặc Gửi báo cáo cho phụ huynh để bật tick chọn. Có thể chọn qua nhiều trang; đổi lớp/bộ lọc tìm kiếm sẽ bỏ lựa chọn cũ. Nút xác nhận nằm cạnh phân trang và yêu cầu xác nhận lần cuối.
+- Trong Thêm học sinh, chọn Nhập từ Excel rồi Tải mẫu Excel. Dùng file `.xlsx`/`.xls` thật (không đổi đuôi CSV), tối đa 5 MB/1.000 học sinh. Mẫu có hướng dẫn và mã lớp đang có. Học sinh được tự sinh mã; điện thoại phải giữ số 0 đầu. Kiểm tra tất cả dòng trước khi xác nhận; có lỗi thì không thêm một phần danh sách.
+- Menu ba chấm có Di chuyển học sinh và Lịch sử gửi báo cáo cho phụ huynh. Chuyển lớp giữ nguyên mã, kết quả và liên kết phụ huynh. Lịch sử lọc theo mã người nhận.
+- Gửi báo cáo hiện ghi nhận bản minh họa và lưu số liệu tại thời điểm xác nhận, cùng lịch sử dùng chung với trang Phân tích; chưa gửi email/thông báo thật vì dự án chưa có backend. Chỉ tài khoản Pro và học sinh đã liên kết phụ huynh được ghi nhận.
+- Nút Chi tiết tạm giữ hộp thoại hiện tại; liên kết sang Phân tích theo học sinh sẽ được triển khai sau khi trang Phân tích được nhóm hoàn thiện.
+- Đọc/ghi Excel dùng SheetJS CE 0.20.3 được lưu cục bộ ở `assets/vendor`, kèm giấy phép và [tài liệu API chính thức](https://docs.sheetjs.com/docs/api/).

@@ -1,28 +1,34 @@
-/* =========================================================
-   LEARNOVA – ĐIỀU KHIỂN CHUNG
-   - nạp partial (sidebar, topbar, footer)
-   - router theo hash:  index.html#/classes  → teacher/classes/
-   Lưu ý: dùng fetch() + import() nên cần chạy qua máy chủ cục bộ
-   (VS Code Live Server, hoặc `python -m http.server`).
-   ========================================================= */
-import { getTeacherSession, LOGIN_PAGE } from "./auth.js";
+import { getTeacherSession, readProfile, LOGIN_PAGE } from "./auth.js";
 import "./learning.js";
+// Nạp prefs.js cũng áp dụng cỡ chữ đã lưu ngay khi tải trang.
+import { needsAttention } from "./prefs.js";
+import { setWatchRule } from "./data.js";
+
+setWatchRule((avg, overdue) => needsAttention(avg, overdue));
 
 const ROOT = new URL("../../", import.meta.url);
 const url = (path) => new URL(path, ROOT).href;
-
 /* Danh sách trang: key = tên thư mục trong /teacher */
 export const ROUTES = {
-  "overview":      { title: "Tổng quan",           crumbs: ["Trang chủ"] },
-  "classes":       { title: "Danh sách lớp",       crumbs: ["Trang chủ", "Lớp học"] },
-  "students":      { title: "Danh sách học sinh",  crumbs: ["Trang chủ", "Lớp học"] },
-  "question-bank": { title: "Ngân hàng câu hỏi",   crumbs: ["Trang chủ"] },
-  "assignments":   { title: "Danh sách bài",       crumbs: ["Trang chủ", "Bài tập & kiểm tra"] },
-  "analytics":     { title: "Phân tích học tập",   crumbs: ["Trang chủ", "Kết quả"] },
-  "profile":       { title: "Thông tin cá nhân",   crumbs: ["Trang chủ", "Tài khoản"] },
-  "billing":       { title: "Thanh toán",          crumbs: ["Trang chủ", "Tài khoản"] },
-  "policy":        { title: "Chính sách bảo mật",  crumbs: ["Trang chủ", "Pháp lý"] },
-  "terms":         { title: "Điều khoản sử dụng",  crumbs: ["Trang chủ", "Pháp lý"] },
+  overview: { title: "Tổng quan", crumbs: ["Trang chủ"] },
+  classes: { title: "Danh sách lớp", crumbs: ["Trang chủ"] },
+  students: { title: "Danh sách học sinh", crumbs: ["Trang chủ"] },
+  "question-bank": { title: "Ngân hàng câu hỏi", crumbs: ["Trang chủ"] },
+  assignments: {
+    title: "Danh sách bài",
+    crumbs: ["Trang chủ"],
+  },
+  analytics: { title: "Phân tích học tập", crumbs: ["Trang chủ"] },
+  profile: { title: "Thông tin cá nhân", crumbs: ["Trang chủ", "Tài khoản"] },
+  billing: { title: "Thanh toán", crumbs: ["Trang chủ", "Tài khoản"] },
+  settings: { title: "Cài đặt", crumbs: ["Trang chủ", "Tài khoản"] },
+  support: {
+    title: "Trung tâm trợ giúp",
+    crumbs: ["Trang chủ", "Hỗ trợ"],
+    base: "partials/support/support",
+  },
+  policy: { title: "Chính sách bảo mật", crumbs: ["Trang chủ", "Pháp lý"] },
+  terms: { title: "Điều khoản sử dụng", crumbs: ["Trang chủ", "Pháp lý"] },
 };
 const DEFAULT_ROUTE = "overview";
 
@@ -39,7 +45,12 @@ window.Learnova = {
 
 function addCss(id, href) {
   let link = document.getElementById(id);
-  if (!link) { link = document.createElement("link"); link.id = id; link.rel = "stylesheet"; document.head.append(link); }
+  if (!link) {
+    link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    document.head.append(link);
+  }
   link.href = href;
 }
 
@@ -59,12 +70,15 @@ async function renderRoute() {
   const route = ROUTES[dir];
   const mount = document.getElementById("page-mount");
 
-  cleanup?.(); cleanup = null;
-  const base = `teacher/${dir}/${dir}`;
+  cleanup?.();
+  cleanup = null;
+  const base = route.base ?? `teacher/${dir}/${dir}`;
   mount.innerHTML = await fetch(url(`${base}.html`)).then((r) => r.text());
   document.getElementById("page-css").href = url(`${base}.css`);
   document.title = `${route.title} – Learnova`;
-  document.dispatchEvent(new CustomEvent("learnova:page", { detail: { key: dir, ...route } }));
+  document.dispatchEvent(
+    new CustomEvent("learnova:page", { detail: { key: dir, ...route } }),
+  );
   window.scrollTo(0, 0);
   const mod = await import(url(`${base}.js`));
   cleanup = mod.init?.(mount) ?? null;
@@ -79,10 +93,24 @@ if (!teacherSession) {
     Object.assign(ACCOUNT, {
       name: teacherSession.name,
       email: teacherSession.email,
-      initials: teacherSession.name.split(/\s+/).slice(-2).map((part) => part[0]).join("").toUpperCase(),
-      phone: "", school: "", plan: "free", planRenewal: "",
+      initials: teacherSession.name
+        .split(/\s+/)
+        .slice(-2)
+        .map((part) => part[0])
+        .join("")
+        .toUpperCase(),
+      phone: "",
+      school: "",
+      plan: "free",
+      planRenewal: "",
     });
   }
+  // Hồ sơ đã lưu được áp lại khi tải trang (sidebar, báo cáo dùng chung ACCOUNT).
+  const { ACCOUNT, initialsOf } = await import("./data.js");
+  const saved = readProfile();
+  for (const key of ["name", "email", "phone", "school"])
+    if (typeof saved[key] === "string") ACCOUNT[key] = saved[key];
+  ACCOUNT.initials = initialsOf(ACCOUNT.name);
   await Promise.all([
     mountPartial("sidebar", "sidebar-mount"),
     mountPartial("topbar", "topbar-mount"),
