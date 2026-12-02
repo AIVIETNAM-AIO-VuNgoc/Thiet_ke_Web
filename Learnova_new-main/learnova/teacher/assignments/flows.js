@@ -367,7 +367,29 @@ export function mountAssignmentFlows(
       password: editAsg?.password || "",
     };
 
-    const validateStep = () => [];
+    const validateStep = (step) => {
+      const errs = [];
+      if (step === 1) {
+        if (!wState.title.trim()) {
+          errs.push("Vui lòng nhập tên bài.");
+        }
+        if (!wState.subject) {
+          errs.push("Vui lòng chọn môn học.");
+        }
+        if (!wState.grade) {
+          errs.push("Vui lòng chọn khối lớp.");
+        }
+      }
+      if (step === 2) {
+        if (!wState.questions.length) {
+          errs.push("Vui lòng thêm ít nhất 1 câu hỏi vào đề.");
+        } else if (wState.questions.some((q) => !String(q.q || "").trim())) {
+          errs.push("Có câu hỏi chưa nhập nội dung.");
+        }
+      }
+      // Bước 3 (Thiết lập): cho qua không bắt buộc chọn lớp hay nhập thêm
+      return errs;
+    };
 
     const renderWizard = (errors = []) => {
       const stepsLabel = [
