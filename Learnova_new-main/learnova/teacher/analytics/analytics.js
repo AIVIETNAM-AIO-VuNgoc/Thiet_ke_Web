@@ -17,7 +17,7 @@ export function init(root) {
   let target = null;            // người nhận đang mở trong hộp thoại gửi
 
   /* ---------- bộ lọc ---------- */
-  $("#an-class").innerHTML = `<option value="">Tất cả lớp</option>` + CLASSES.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
+  $("#an-class").innerHTML = `<option value="">Tất cả lớp</option>` + CLASSES.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
   $("#an-subject").innerHTML = `<option value="">Tất cả môn</option>` + SUBJECTS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
   $("#an-period").innerHTML = PERIODS.map((p) => `<option value="${p.id}" ${p.id === state.period ? "selected" : ""}>${p.label}</option>`).join("");
   function fillStudents() {
@@ -126,7 +126,7 @@ export function init(root) {
     title.textContent = "Kết quả theo lớp"; sub.textContent = `So sánh các lớp · ${periodLabel()}`;
     t.innerHTML = `<thead><tr><th>Lớp</th><th class="num">Sĩ số</th>${subHead}<th class="num">TB chung</th><th class="num">Nộp bài</th><th>Phụ huynh liên kết</th><th></th></tr></thead><tbody>${CLASSES.map((cl) => {
       const sm = summarize(c.rows.filter((r) => r.s.classId === cl.id)), l = parentLinkStats(studentsOf(cl.id));
-      return `<tr><td>${cl.name}</td><td class="num">${l.total}</td>${subCells(sm.bySubject)}<td class="num ${scoreCls(sm.avg)}">${fmtScore(sm.avg)}</td><td class="num">${pct(sm.rate)}</td>
+      return `<tr><td>${esc(cl.name)}</td><td class="num">${l.total}</td>${subCells(sm.bySubject)}<td class="num ${scoreCls(sm.avg)}">${fmtScore(sm.avg)}</td><td class="num">${pct(sm.rate)}</td>
         <td>${l.linked}/${l.total} (${Math.round((l.linked / l.total) * 100)}%)</td><td><button class="btn btn-sm" data-view-class="${cl.id}">Xem lớp</button></td></tr>`; }).join("")}</tbody>`;
   }
 

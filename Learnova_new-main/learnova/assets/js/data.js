@@ -13,6 +13,7 @@ export const demoNow = () => new Date(DEMO_NOW.getTime() + performance.now());
 export const SCHOOL_YEAR_START = "2026-09-05";
 
 const pad = (n, w = 2) => String(n).padStart(w, "0");
+export const escapeHTML = (value) => String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const toDate = (iso) => new Date(`${iso}T00:00:00`);
 export const endOfDay = (iso) => new Date(`${iso}T23:59:59`);
 export const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -88,7 +89,10 @@ const CLASS_DEFS = [
   { id: "4C", grade: 4, size: 31, bias: -0.08 },
   { id: "5A", grade: 5, size: 35, bias: 0.03 },
 ];
-export const CLASSES = CLASS_DEFS.map((c) => ({ ...c, name: `Lớp ${c.id}`, code: `TH-${c.id}` }));
+export const CLASS_STATUSES = ["Đang hoạt động", "Đã kết thúc", "Lưu trữ"];
+export const CLASS_COLORS = { green: "Xanh lá", blue: "Xanh dương", amber: "Vàng", rose: "Hồng" };
+export const CLASSES = CLASS_DEFS.map((c) => ({ ...c, name: `Lớp ${c.id}`, code: `TH-${c.id}`, status: CLASS_STATUSES[0],
+  subjects: SUBJECTS.map((s) => s.id), year: "2026-2027", color: "green" }));
 export const CLASS_BY_ID = Object.fromEntries(CLASSES.map((c) => [c.id, c]));
 
 /* ---------- 4. Học sinh + phụ huynh liên kết ---------- */
@@ -143,8 +147,10 @@ const PARENT_KEY = "learnova.parentEdits";
 const readEdits = () => { try { return JSON.parse(localStorage.getItem(PARENT_KEY) || "{}"); } catch { return {}; } };
 { const e = readEdits(); STUDENTS.forEach((s) => { if (e[s.id]) { s.parent = e[s.id].parent; s.link = e[s.id].link; } }); }
 export function saveParent(studentId, parent, link) {
-  const s = STUDENT_BY_ID[studentId]; s.parent = parent; s.link = link;
-  try { const e = readEdits(); e[studentId] = { parent, link }; localStorage.setItem(PARENT_KEY, JSON.stringify(e)); } catch {}
+  const s = STUDENT_BY_ID[studentId];
+  if (!s) throw new Error("Học sinh không còn tồn tại.");
+  persistClasses(CLASSES, undefined, STUDENTS.map((item) => item.id === studentId ? { ...item, parent, link } : item), "học sinh");
+  s.parent = parent; s.link = link;
 }
 export const STUDENT_BY_ID = Object.fromEntries(STUDENTS.map((s) => [s.id, s]));
 export const studentsOf = (classId) => STUDENTS.filter((s) => s.classId === classId);
@@ -277,7 +283,10 @@ export function classSubmitRate(classId) {
   const rows = query({ classId, from });
   return rows.length ? rows.filter((r) => r.submitted).length / rows.length : 0;
 }
-export const GARDEN = CLASSES.map((c) => ({ id: c.id, name: c.name, pct: Math.round(classSubmitRate(c.id) * 100) }));
+export const activeClasses = () => CLASSES.filter((c) => c.status === CLASS_STATUSES[0]);
+export const getGarden = () => activeClasses().map((c) => ({ id: c.id, name: c.name, pct: Math.round(classSubmitRate(c.id) * 100) }));
+// Giữ export mà các thành phần dùng chung đang dùng; cập nhật cùng dữ liệu lớp.
+export let GARDEN = getGarden();
 
 /* Tỷ lệ nộp bài theo tuần (tính theo hạn nộp) */
 export const WEEKS = [
@@ -364,3 +373,182 @@ export const QUESTIONS = [
   Q("anh", 5, "Grammar", "Thông hiểu", MC, "He ___ football every Sunday.", { options: ["play", "playing", "plays", "played"], correct: 2 }),
   Q("anh", 5, "Writing", "Vận dụng", ESSAY, "Write 3 sentences about your daily routine.", { answer: "Chấm theo tiêu chí: đúng ngữ pháp, đủ 3 câu, từ vựng phù hợp." }),
 ].map((q, i) => ({ id: `q${pad(i + 1, 3)}`, ...q }));
+
+/* Lưu sau khi sinh dữ liệu demo để việc tải lại không làm đổi kết quả học tập. */
+const CLASSES_KEY = "learnova.classes.v1";
+const DELETED_STUDENT_IDS = new Set();
+const studentNumber = (id) => new RegExp(`^HS${DEMO_NOW.getFullYear()}(\\d+)$`).exec(id)?.[1] ?? 0;
+let lastStudentSequence = Math.max(0, ...STUDENTS.map((s) => Number(studentNumber(s.id))));
+function persistClasses(classes, studentClasses = Object.fromEntries(STUDENTS.map((s) => [s.id, s.classId])), students = STUDENTS, entity = "lớp", deletedStudentIds = DELETED_STUDENT_IDS) {
+  const studentSequence = Math.max(lastStudentSequence, ...students.map((s) => Number(studentNumber(s.id))));
+  try { localStorage.setItem(CLASSES_KEY, JSON.stringify({ classes, studentClasses, students, studentSnapshotVersion: 2,
+    deletedStudentIds: [...deletedStudentIds], studentSequence })); }
+  catch { throw new Error(`Không lưu được ${entity}. Kiểm tra dung lượng hoặc quyền lưu trữ của trình duyệt rồi thử lại.`); }
+  lastStudentSequence = studentSequence;
+}
+function classFields(input, excludeId) {
+  const name = String(input.name ?? "").trim(), code = String(input.code ?? "").trim();
+  if (!name) throw new Error("Vui lòng nhập tên lớp.");
+  if (!code) throw new Error("Vui lòng nhập mã lớp.");
+  if (CLASSES.some((c) => c.id !== excludeId && c.code.toLowerCase() === code.toLowerCase())) throw new Error("Mã lớp đã được sử dụng.");
+  const grade = Number(input.grade);
+  if (!Number.isInteger(grade) || grade < 1 || grade > 5) throw new Error("Vui lòng chọn khối từ 1 đến 5.");
+  const subjects = [...new Set(input.subjects ?? [])];
+  if (!subjects.length || subjects.some((id) => !SUBJECTS.some((s) => s.id === id))) throw new Error("Vui lòng chọn môn phụ trách.");
+  const year = String(input.year ?? "").trim(), match = /^(\d{4})-(\d{4})$/.exec(year);
+  if (!match || Number(match[2]) !== Number(match[1]) + 1) throw new Error("Năm học cần có dạng 2026-2027 và gồm hai năm liên tiếp.");
+  const color = input.color ?? "green";
+  if (!Object.hasOwn(CLASS_COLORS, color)) throw new Error("Vui lòng chọn màu đại diện hợp lệ.");
+  return { name, code, grade, subjects, year, color };
+}
+export function copyClassFields(id) {
+  const c = CLASS_BY_ID[id];
+  if (!c) throw new Error("Lớp không còn tồn tại.");
+  let sequence = 1, code;
+  do { code = `${c.code.slice(0, 28)}-COPY${sequence === 1 ? "" : sequence}`; sequence++; }
+  while (CLASSES.some((item) => item.code.toLowerCase() === code.toLowerCase()));
+  return { name: `${c.name.slice(0, 90)} (bản sao)`, code, grade: c.grade, subjects: [...c.subjects], year: c.year, color: c.color };
+}
+export function createClass(input) {
+  const fields = classFields(input);
+  const c = { ...fields, id: `cl-${crypto.randomUUID()}`, size: 0, bias: 0, status: CLASS_STATUSES[0] };
+  persistClasses([...CLASSES, c]);
+  CLASSES.push(c); CLASS_BY_ID[c.id] = c;
+  GARDEN = getGarden();
+  return c;
+}
+export function updateClass(id, input) {
+  const c = CLASS_BY_ID[id];
+  if (!c) throw new Error("Lớp không còn tồn tại.");
+  const fields = classFields(input, id);
+  persistClasses(CLASSES.map((item) => item.id === id ? { ...item, ...fields } : item));
+  Object.assign(c, fields);
+  GARDEN = getGarden();
+  return c;
+}
+export function deleteClass(id, destinationId = "") {
+  if (!CLASS_BY_ID[id]) throw new Error("Lớp không còn tồn tại.");
+  const students = studentsOf(id);
+  if (students.length && (destinationId === id || !CLASS_BY_ID[destinationId] || (CLASS_BY_ID[destinationId].status && CLASS_BY_ID[destinationId].status !== "Đang hoạt động"))) {
+    throw new Error("Cần chọn lớp đang hoạt động khác để chuyển học sinh trước khi xóa.");
+  }
+  const remaining = CLASSES.filter((c) => c.id !== id);
+  const placements = Object.fromEntries(STUDENTS.map((s) => [s.id, s.classId === id ? destinationId : s.classId]));
+  persistClasses(remaining, placements);
+  students.forEach((s) => { s.classId = destinationId; });
+  CLASSES.splice(0, CLASSES.length, ...remaining);
+  delete CLASS_BY_ID[id];
+  GARDEN = getGarden();
+}
+export function setClassStatus(id, status) {
+  const c = CLASS_BY_ID[id];
+  if (!c) throw new Error("Lớp không còn tồn tại.");
+  if (!CLASS_STATUSES.includes(status)) throw new Error("Trạng thái lớp không hợp lệ.");
+  persistClasses(CLASSES.map((item) => item.id === id ? { ...item, status } : item));
+  c.status = status;
+  GARDEN = getGarden();
+  return c;
+}
+export function nextStudentCode() {
+  const prefix = `HS${DEMO_NOW.getFullYear()}`;
+  let sequence = lastStudentSequence + 1;
+  while (STUDENT_BY_ID[`${prefix}${pad(sequence, 3)}`]) sequence++;
+  return `${prefix}${pad(sequence, 3)}`;
+}
+function studentFields(input, { restoring = false, excludeId } = {}) {
+  const name = String(input.name ?? "").trim(), id = String(input.id ?? "").trim().toUpperCase();
+  if (!name || name.length > 100) throw new Error("Vui lòng nhập họ và tên học sinh, tối đa 100 ký tự.");
+  if (!/^[A-Z0-9_-]{3,40}$/.test(id)) throw new Error("Mã học sinh cần có 3–40 ký tự, chỉ gồm chữ, số, dấu gạch ngang hoặc gạch dưới.");
+  if (STUDENTS.some((s) => s.id !== excludeId && s.id.toUpperCase() === id)) throw new Error("Mã học sinh đã được sử dụng.");
+  const c = CLASS_BY_ID[input.classId];
+  if (!c || (!restoring && c.status !== CLASS_STATUSES[0] && c.id !== STUDENT_BY_ID[excludeId]?.classId)) throw new Error("Vui lòng chọn lớp đang hoạt động.");
+  const dob = String(input.dob ?? ""), date = toDate(dob);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || Number.isNaN(date.getTime()) || toISO(date) !== dob || dob > toISO(DEMO_NOW) || dob < "1900-01-01") throw new Error("Ngày sinh không hợp lệ hoặc nằm trong tương lai.");
+  if (!["Nam", "Nữ"].includes(input.gender)) throw new Error("Vui lòng chọn giới tính học sinh.");
+  let parent = null;
+  if (input.parent) {
+    const p = input.parent;
+    parent = { name: String(p.name ?? "").trim(), relation: p.relation,
+      phone: String(p.phone ?? "").trim(), email: String(p.email ?? "").trim() };
+    if (!parent.name || parent.name.length > 100) throw new Error("Vui lòng nhập họ và tên phụ huynh, tối đa 100 ký tự.");
+    if (!RELATIONS.includes(parent.relation)) throw new Error("Vui lòng chọn quan hệ với học sinh.");
+    if (!/^(?:0|\+84)\d{9,10}$/.test(parent.phone.replace(/[\s.-]/g, ""))) throw new Error("Số điện thoại phụ huynh không hợp lệ.");
+    if (parent.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parent.email)) throw new Error("Email phụ huynh không hợp lệ.");
+  }
+  return { id, name, classId: c.id, dob, gender: input.gender, parent, link: parent ? "pending" : "none",
+    status: "Hoạt động", joined: toISO(DEMO_NOW), ability: { toan: 0, van: 0, anh: 0 }, dil: 0 };
+}
+export function createStudent(input) {
+  const s = studentFields({ ...input, id: nextStudentCode() });
+  const all = [...STUDENTS, s];
+  persistClasses(CLASSES, Object.fromEntries(all.map((item) => [item.id, item.classId])), all, "học sinh");
+  STUDENTS.push(s); STUDENT_BY_ID[s.id] = s;
+  return s;
+}
+export function updateStudent(id, input) {
+  const s = STUDENT_BY_ID[id];
+  if (!s) throw new Error("Học sinh không còn tồn tại.");
+  const fields = studentFields({ ...input, id }, { excludeId: id });
+  const sameContact = s.parent && fields.parent && s.parent.phone.replace(/[\s.-]/g, "") === fields.parent.phone.replace(/[\s.-]/g, "")
+    && String(s.parent.email ?? "").toLowerCase() === fields.parent.email.toLowerCase();
+  const next = { ...s, name: fields.name, dob: fields.dob, gender: fields.gender, classId: fields.classId, parent: fields.parent,
+    link: fields.parent ? (s.link === "linked" && sameContact ? "linked" : "pending") : "none" };
+  const all = STUDENTS.map((item) => item.id === id ? next : item);
+  persistClasses(CLASSES, Object.fromEntries(all.map((item) => [item.id, item.classId])), all, "học sinh");
+  Object.assign(s, next);
+  GARDEN = getGarden();
+  return s;
+}
+export function copyStudentFields(id) {
+  const s = STUDENT_BY_ID[id];
+  if (!s) throw new Error("Học sinh không còn tồn tại.");
+  return { name: `${s.name.slice(0, 90)} (bản sao)`, classId: s.classId, dob: s.dob, gender: s.gender,
+    parent: s.parent ? { ...s.parent } : null };
+}
+function removeStudentFromMemory(id) {
+  const index = STUDENTS.findIndex((s) => s.id === id);
+  if (index !== -1) STUDENTS.splice(index, 1);
+  delete STUDENT_BY_ID[id];
+  for (const rows of [SUBMISSIONS, JOINED]) {
+    for (let i = rows.length - 1; i >= 0; i--) if (rows[i].studentId === id) rows.splice(i, 1);
+  }
+}
+export function deleteStudent(id) {
+  if (!STUDENT_BY_ID[id]) throw new Error("Học sinh không còn tồn tại.");
+  const all = STUDENTS.filter((s) => s.id !== id), removed = new Set([...DELETED_STUDENT_IDS, id]);
+  persistClasses(CLASSES, Object.fromEntries(all.map((s) => [s.id, s.classId])), all, "học sinh", removed);
+  DELETED_STUDENT_IDS.add(id);
+  removeStudentFromMemory(id);
+  GARDEN = getGarden();
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(CLASSES_KEY) || "null");
+  if (Array.isArray(saved?.classes) && saved.classes.every((c) => c && typeof c.id === "string" && c.id && typeof c.name === "string" && typeof c.code === "string" && c.grade >= 1 && c.grade <= 5)) {
+    CLASSES.splice(0, CLASSES.length, ...saved.classes);
+    Object.keys(CLASS_BY_ID).forEach((id) => delete CLASS_BY_ID[id]);
+    CLASSES.forEach((c) => {
+      if (!CLASS_STATUSES.includes(c.status)) c.status = CLASS_STATUSES[0];
+      if (!Object.hasOwn(CLASS_COLORS, c.color)) c.color = "green";
+      CLASS_BY_ID[c.id] = c;
+    });
+    if (Number.isSafeInteger(saved.studentSequence) && saved.studentSequence >= 0) lastStudentSequence = Math.max(lastStudentSequence, saved.studentSequence);
+    for (const id of Array.isArray(saved.deletedStudentIds) ? saved.deletedStudentIds : []) {
+      if (typeof id === "string") { DELETED_STUDENT_IDS.add(id); removeStudentFromMemory(id); }
+    }
+    const edits = readEdits();
+    for (const savedStudent of Array.isArray(saved.students) ? saved.students : []) {
+      try {
+        if (DELETED_STUDENT_IDS.has(savedStudent.id)) continue;
+        const existing = STUDENT_BY_ID[savedStudent.id];
+        const fields = studentFields({ ...savedStudent, classId: saved.studentClasses?.[savedStudent.id] ?? savedStudent.classId }, { restoring: true, excludeId: existing?.id });
+        const s = existing ?? fields;
+        Object.assign(s, { name: fields.name, dob: fields.dob, gender: fields.gender, classId: fields.classId, parent: fields.parent,
+          link: fields.parent && Object.hasOwn(LINK_LABEL, savedStudent.link) ? savedStudent.link : fields.link });
+        if (saved.studentSnapshotVersion !== 2 && edits[s.id]) { s.parent = edits[s.id].parent; s.link = edits[s.id].link; }
+        if (!existing) { STUDENTS.push(s); STUDENT_BY_ID[s.id] = s; }
+      } catch { /* Bỏ qua bản ghi học sinh không hợp lệ, vẫn nạp các học sinh còn lại. */ }
+    }
+    STUDENTS.forEach((s) => { if (CLASS_BY_ID[saved.studentClasses?.[s.id]]) s.classId = saved.studentClasses[s.id]; });
+  }
+} catch { /* Dữ liệu lưu hỏng: tiếp tục dùng các lớp minh họa. */ }
+GARDEN = getGarden();
