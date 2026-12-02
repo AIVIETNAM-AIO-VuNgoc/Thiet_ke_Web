@@ -18,6 +18,7 @@ export const ROUTES = {
     title: "Danh sách bài",
     crumbs: ["Trang chủ"],
   },
+  results: { title: "Chi tiết kết quả", crumbs: ["Trang chủ"] },
   analytics: { title: "Phân tích học tập", crumbs: ["Trang chủ"] },
   profile: { title: "Thông tin cá nhân", crumbs: ["Trang chủ", "Tài khoản"] },
   billing: { title: "Thanh toán", crumbs: ["Trang chủ", "Tài khoản"] },
