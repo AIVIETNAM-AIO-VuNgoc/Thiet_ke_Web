@@ -21,6 +21,7 @@ export function init(root) {
   } catch {}
 
   let page = sessionState.page || 1;
+  let selectMode = false;
   const checkedIds = new Set();
   const $ = (s) => root.querySelector(s);
 
@@ -71,6 +72,16 @@ export function init(root) {
     );
   }
 
+  function syncSelectModeUI() {
+    const section = $(".page-asg");
+    if (section) section.classList.toggle("is-selecting", selectMode);
+
+    const toggleBtn = $("#asg-toggle-assign");
+    if (toggleBtn) {
+      toggleBtn.textContent = selectMode ? "Hủy giao bài" : "Giao bài";
+    }
+  }
+
   function updateAssignSelectionUI(slice = []) {
     const activeSet = new Set(
       ASSIGNMENTS.filter((a) => !a.deleted).map((a) => a.id),
@@ -81,12 +92,14 @@ export function init(root) {
     const countEl = $("#asg-selected-count");
     const btn = $("#asg-confirm-assign");
     if (countEl) countEl.textContent = checkedIds.size;
-    if (btn) btn.hidden = checkedIds.size === 0;
+    if (btn) btn.hidden = !selectMode || checkedIds.size === 0;
 
     const checkAll = $("#asg-check-all");
     if (checkAll) {
       checkAll.checked =
-        slice.length > 0 && slice.every((a) => checkedIds.has(a.id));
+        selectMode &&
+        slice.length > 0 &&
+        slice.every((a) => checkedIds.has(a.id));
     }
   }
 
@@ -111,6 +124,7 @@ export function init(root) {
   }
 
   function render() {
+    syncSelectModeUI();
     $("#asg-clear-filter").hidden = !hasActiveFilters();
 
     const rows = getFilteredRows();
@@ -125,7 +139,7 @@ export function init(root) {
           const qCount = a.questions?.length || a.questionIds?.length || 0;
           const clsText = classLabel(a);
           return `<tr data-row-detail="${esc(a.id)}" style="cursor:pointer;">
-            <td>
+            <td class="asg-check-col">
               <input type="checkbox" class="asg-row-check" data-check="${esc(a.id)}" ${checkedIds.has(a.id) ? "checked" : ""}>
             </td>
             <td>
@@ -141,7 +155,7 @@ export function init(root) {
           </tr>`;
         })
         .join("") ||
-      `<tr><td colspan="6" class="muted" style="text-align:center;padding:32px">Chưa có bài nào phù hợp.</td></tr>`;
+      `<tr><td colspan="${selectMode ? 6 : 5}" class="muted" style="text-align:center;padding:32px">Chưa có bài nào phù hợp.</td></tr>`;
 
     $("#asg-range").textContent = rows.length
       ? `Hiển thị ${start + 1}–${start + slice.length} / ${rows.length} bài`
@@ -155,6 +169,12 @@ export function init(root) {
     updateAssignSelectionUI(slice);
     saveSession();
   }
+
+  $("#asg-toggle-assign").addEventListener("click", () => {
+    selectMode = !selectMode;
+    if (!selectMode) checkedIds.clear();
+    render();
+  });
 
   ["#asg-search", "#asg-subject", "#asg-kind", "#asg-sort"].forEach((s) => {
     $(s).addEventListener("input", () => {
@@ -180,10 +200,26 @@ export function init(root) {
       const rows = getFilteredRows();
       const slice = rows.slice((page - 1) * PER_PAGE, page * PER_PAGE);
       updateAssignSelectionUI(slice);
+      return;
+    }
+
+    const checkCell = e.target.closest(".asg-check-col");
+    if (checkCell && selectMode) {
+      e.stopPropagation();
+      const input = checkCell.querySelector("[data-check]");
+      if (input) {
+        input.checked = !input.checked;
+        const id = input.dataset.check;
+        input.checked ? checkedIds.add(id) : checkedIds.delete(id);
+        const rows = getFilteredRows();
+        const slice = rows.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+        updateAssignSelectionUI(slice);
+      }
     }
   });
 
   $("#asg-check-all").addEventListener("change", (e) => {
+    if (!selectMode) return;
     const rows = getFilteredRows();
     const slice = rows.slice((page - 1) * PER_PAGE, page * PER_PAGE);
     slice.forEach((a) =>
@@ -204,6 +240,7 @@ export function init(root) {
     getSelectedIds: () => [...checkedIds],
     clearSelectedIds: () => {
       checkedIds.clear();
+      selectMode = false;
     },
   });
   render();

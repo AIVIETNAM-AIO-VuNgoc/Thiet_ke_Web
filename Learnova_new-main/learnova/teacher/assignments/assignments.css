@@ -6,8 +6,17 @@
   flex-wrap: wrap;
   margin-bottom: var(--space-4);
 }
-.asg-table th:first-child,
-.asg-table td:first-child {
+.asg-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.page-asg:not(.is-selecting) .asg-check-col {
+  display: none;
+}
+.asg-table th.asg-check-col,
+.asg-table td.asg-check-col {
   width: 42px;
   min-width: 42px;
   text-align: center;
