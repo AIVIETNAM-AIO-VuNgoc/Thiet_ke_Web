@@ -42,7 +42,7 @@ if (sad) idle = 'rotate(' + (b * 0.8) + 'deg)';
 const hops = ['scale(1.08,.9)', 'translateY(-9%) rotate(-6deg)', 'translateY(0) rotate(5deg) scale(1.05,.95)', 'translateY(-5%) rotate(-5deg)', 'rotate(4deg)', 'rotate(-2deg)'];
 const f = this.state.fx, on = f >= 0, e = this.props.effect ?? 'none';
 const names = ['hạt giống', 'mầm non', 'cây non', 'cây trưởng thành', 'cây nở hoa'];
-return { w, h: Math.round(w * 7 / 6), imgW: useState ? '140%' : '112%', imgLeft: useState ? '-20%' : '-6%', src, filter, alt: 'Nhân vật ' + names[s - 1] + (h === 'good' ? '' : ', đang cần được chăm sóc'),
+return { w, h: Math.round(w * 7 / 6), imgW: '112%', imgLeft: '-6%', src, filter, alt: 'Nhân vật ' + names[s - 1] + (h === 'good' ? '' : ', đang cần được chăm sóc'),
 motion: this.state.hop >= 0 ? hops[this.state.hop] : idle, speed: this.state.hop >= 0 ? '.16s' : '1.7s', greet: () => { if (this.state.hop < 0) this.greetNow(); },
 party: on && e === 'celebrate' ? Math.max(0, 1 - f / 17) : 0, partyT: 'translate(' + (60 - 60 * (0.8 + f * 0.025)) + ' ' + (60 - 60 * (0.8 + f * 0.025) + f) + ') scale(' + (0.8 + f * 0.025) + ')',
 water: on && e === 'water' ? 1 : 0, canT: 'translate(98 24) rotate(' + (f > 1 && f < 14 ? -18 : 0) + ')', dropT: 'translate(4 ' + ((f % 4) * 9 - 4) + ')',
