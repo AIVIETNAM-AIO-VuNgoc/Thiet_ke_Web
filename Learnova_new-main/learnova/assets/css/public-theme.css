@@ -1,0 +1,19 @@
+/* Landing page, đăng nhập và đăng ký dùng cùng nhận diện với giao diện giáo viên. */
+@import url("./theme.css");
+@import url("../fonts/public-fonts.css");
+
+:root {
+  --primary: var(--color-primary);
+  --ink: var(--color-primary-dark);
+  --on-primary: var(--color-on-primary);
+  --mint: var(--color-primary-soft);
+  --paper: var(--color-surface);
+  --mist: var(--color-bg);
+  --line: var(--color-border);
+  --text: var(--color-text);
+  --r: var(--radius-md);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Montserrat", var(--font);
+  --heading-spacing: .01em;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

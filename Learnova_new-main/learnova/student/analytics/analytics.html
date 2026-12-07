@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phân tích học tập · Learnova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../css/tokens.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/components.css">
+<link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+<div id="app"></div>
+
+<template id="page-template">
+<div class="p-1 app-shell">
+<aside class="sidebar"><template data-component="Sidebar" active="analytics"></template></aside>
+<div class="topbar"><template data-component="Topbar" back="../overview/overview.html" heading="Phân tích học tập" sub="{{scopeLabel}}"></template></div>
+<main class="p-3 app-main">
+<div class="p-4">
+<section class="analytics-filter" aria-label="Lọc phân tích học tập">
+<fieldset disabled="{{exporting}}">
+<legend class="section-title">Bộ lọc phân tích học tập</legend>
+<p class="analytics-scope">{{scopeLabel}}</p>
+<div class="analytics-filter-grid">
+<label for="analytics-from">Từ ngày<input id="analytics-from" type="date" value="{{filters.from}}" max="{{filters.to}}" onChange="{{onFrom}}"></label>
+<label for="analytics-to">Đến ngày<input id="analytics-to" type="date" value="{{filters.to}}" min="{{filters.from}}" onChange="{{onTo}}"></label>
+<label for="analytics-subject">Môn học<select id="analytics-subject" value="{{filters.subject}}" onChange="{{onSubject}}"><option value="">Tất cả môn</option><template data-each="subjectOptions" data-as="s"><option value="{{s.name}}">{{s.name}}</option></template></select></label>
+<label for="analytics-topic">Chủ đề<select id="analytics-topic" value="{{filters.topic}}" onChange="{{onTopic}}"><option value="">Tất cả chủ đề</option><template data-each="topicOptions" data-as="t"><option value="{{t.name}}">{{t.name}}</option></template></select></label>
+</div>
+<div class="analytics-filter-footer"><p>Bài đã nộp lọc theo ngày nộp; bài chưa nộp lọc theo hạn nộp. Điểm chỉ tính bài đã chấm.</p><button type="button" onClick="{{reset}}">Đặt lại bộ lọc</button></div>
+</fieldset>
+<template data-if="hasFilterError"><p class="analytics-filter-error" role="alert">{{filterError}}</p></template>
+<p class="analytics-filter-summary" role="status">{{gradedCount}} bài đã chấm · {{pending}} bài chờ chấm · {{completed}}/{{total}} bài đã nộp.</p>
+</section>
+<div class="p-5">
+<section class="p-6">
+<h2 class="p-7 section-title">Điểm trung bình theo môn</h2>
+<div class="p-8">
+<template data-each="subjects" data-as="s"><div>{{s.name}} · {{s.valueText}}<template data-if="s.hasData"> ({{s.count}} bài)</template><div class="subject-track"><div class="subject-bar" style="width: {{s.width}}"></div></div></div></template></div>
+<p class="p-12">Tỷ lệ hoàn thành bài tập: {{completed}}/{{total}} ({{completion}}%).</p>
+</section>
+<section class="p-13">
+<h2 class="p-14 section-title">Xu hướng điểm theo tuần</h2>
+<template data-if="hasGradedData">
+<svg viewBox="0 0 420 200" width="100%" role="img" aria-label="{{chartLabel}}"><path d="M30 20H400M30 90H400M30 160H400" stroke="#E9E2CF"/><g font-size="11" fill="#55655B"><text x="6" y="24">10</text><text x="6" y="94">{{axisMid}}</text><text x="6" y="164">{{axisMin}}</text></g><polyline points="{{points}}" fill="none" stroke="#286B4E" stroke-width="3"/><template data-each="weeks" data-as="w"><g><circle cx="{{w.x}}" cy="{{w.y}}" r="5" fill="#286B4E"/><text x="{{w.valueX}}" y="{{w.valueY}}" font-size="13" font-weight="600" fill="#26372E">{{w.valueText}}</text><text x="{{w.labelX}}" y="188" font-size="11" fill="#55655B">{{w.label}}</text></g></template></svg>
+<p class="p-15">{{trend}}</p><p class="p-16">Có {{weekCount}} tuần dữ liệu. Trục điểm bắt đầu từ {{axisMin}}.</p>
+</template>
+<template data-if="noGradedData"><p class="analytics-empty">{{emptyMessage}}</p></template>
+</section>
+</div>
+<section class="p-17">
+<h2 class="p-18 section-title">Theo chủ đề và dạng bài</h2>
+<p class="p-19">Tỷ lệ câu đạt đủ điểm trong các bài đã chấm. Tốt từ 80% · Khá 70–79% · Luyện thêm 60–69% · Cần cải thiện dưới 60%. Dưới 8 câu thì chưa đánh giá.</p>
+<div class="p-20">
+<template data-each="groups" data-as="g"><div><h3 class="p-21 section-title">{{g.title}}</h3><template data-each="g.items" data-as="t"><div class="p-22"><div class="p-23"><span>{{t.name}} <span class="p-11">{{t.count}}</span></span><b style="font-weight: 600; color: {{t.fg}}">{{t.label}}</b></div><div class="p-24"><div style="height: 10px; border-radius: 5px; width: {{t.pct}}%; background: {{t.bar}}"></div></div></div></template></div></template>
+</div>
+<template data-if="noTopics"><p class="analytics-empty">Không có chủ đề phù hợp với bộ lọc.</p></template>
+</section>
+<div class="p-25">
+<template data-each="insights" data-as="i"><section class="{{i.css}}"><h2 class="p-27 section-title">{{i.title}}</h2><template data-each="i.lines" data-as="line"><p class="insight-line">{{line}}</p></template></section></template>
+</div>
+<div class="analytics-export"><p>Xuất thông tin học sinh, kết quả và biểu đồ theo đúng bộ lọc đang chọn.</p><button type="button" id="analytics-export" disabled="{{exportDisabled}}" onClick="{{exportPDF}}">{{exportLabel}}</button><template data-if="hasError"><p class="analytics-export-error" role="alert">{{error}}</p></template></div>
+</div>
+</main>
+</div>
+</template>
+
+<script src="../../js/runtime.js"></script>
+<script src="../../js/components/sidebar.js"></script>
+<script src="../../js/components/topbar.js"></script>
+<script src="../../js/assignment-store.js"></script><script src="../../js/result-store.js"></script><script src="../../js/analytics-data.js"></script><script src="../../assets/vendor/pdf-lib.min.js"></script><script src="../../assets/vendor/fontkit.umd.min.js"></script><script src="../../js/analytics-pdf.js"></script><script src="analytics.js"></script>
+</body>
+</html>

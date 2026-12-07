@@ -1,0 +1,8 @@
+﻿.student-account-content { padding:0 28px 32px; max-width:1440px; margin-inline:auto; }
+.parent-info { margin:20px 0; }
+.parent-info div { margin:12px 0; }
+.parent-info dt { color:var(--color-muted); font-size:13px; }
+.parent-info dd { margin:4px 0 0; overflow-wrap:anywhere; }
+.pf-parent-card .badge { margin-top:16px; }
+.pf-parent-card .pf-photo-actions { flex-wrap:wrap; }
+@media(max-width:640px){.student-account-content{padding:0 16px 20px}.pf-avatar-row{align-items:flex-start}.pf-grid{grid-template-columns:minmax(0,1fr)}}

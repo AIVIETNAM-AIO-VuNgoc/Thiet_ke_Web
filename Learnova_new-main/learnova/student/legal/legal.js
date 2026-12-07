@@ -1,0 +1,1 @@
+class Component extends DCLogic{renderVals(){const policy=new URLSearchParams(location.search).get('section')==='policy';const title=policy?'Chính sách bảo mật':'Điều khoản sử dụng';document.title=title+' – Learnova';return{policy,terms:!policy,title};}}Learnova.mount(Component,'page-template');

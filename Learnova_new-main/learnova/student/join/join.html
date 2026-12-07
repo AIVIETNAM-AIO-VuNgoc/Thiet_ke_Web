@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tham gia lớp học · Learnova</title>
+<link rel="stylesheet" href="../../css/tokens.css"><link rel="stylesheet" href="../../css/base.css"><link rel="stylesheet" href="../../css/components.css">
+<style>.join-content{padding:28px;max-width:800px}.join-card{padding:28px;background:var(--color-surface);border-radius:18px}.join-card h2{color:var(--color-primary-dark);font:700 24px var(--font-heading)}.join-card p{line-height:1.7}.join-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.join-actions button,.join-actions a{font:600 16px var(--font-heading);padding:12px 20px;border-radius:12px;border:1px solid var(--color-border);cursor:pointer;text-decoration:none;background:var(--color-surface);color:var(--color-text)}.join-actions button{background:var(--color-primary);color:white}</style>
+</head>
+<body><div id="app"></div>
+<template id="page-template"><div class="app-shell"><aside class="sidebar"><template data-component="Sidebar" active="classes"></template></aside><div class="topbar"><template data-component="Topbar" heading="Tham gia lớp học"></template></div><main class="app-main"><div class="join-content"><section class="join-card"><h2>{{name}}</h2><p>{{details}}</p><p role="status">{{message}}</p><template data-if="canJoin"><div class="join-actions"><button onClick="{{join}}" id="join-confirm">Xác nhận tham gia lớp</button></div></template><div class="join-actions"><a href="../classes/classes.html">Về lớp học của tôi</a></div></section></div></main></div></template>
+<script src="../../js/runtime.js"></script><script src="../../js/components/sidebar.js"></script><script src="../../js/components/topbar.js"></script><script src="join.js"></script>
+</body></html>

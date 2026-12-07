@@ -1,0 +1,14 @@
+@import url("../assets/css/public-theme.css");
+
+.public-legal { margin: 0; background: var(--color-bg); font-family: var(--font); }
+.public-legal-header, .public-legal main { width: min(1200px, calc(100% - 40px)); margin-inline: auto; }
+.public-legal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 24px; }
+.public-legal-header nav { display: flex; flex-wrap: wrap; gap: 12px; }
+.public-legal-header a { color: var(--ink); text-decoration: none; padding: 10px 14px; border-radius: var(--r); }
+.public-legal-header a:hover, .public-legal-header a[aria-current="page"] { background: var(--mint); }
+.public-legal main { margin-bottom: 40px; }
+.public-legal .legal-title, .public-legal .legal-body h2, .public-legal .legal-body h3 { font-family: var(--display); text-transform: none; letter-spacing: normal; }
+@media (max-width: 600px) {
+  .public-legal-header { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .public-legal .legal { padding: 20px; }
+}

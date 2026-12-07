@@ -1,0 +1,103 @@
+<section class="page-res">
+  <div class="card" id="res-list">  <!--Res là viết tắt của result-->
+    <div class="res-head">
+      <div class="tabs" id="res-tabs"></div>
+    </div>
+    <div class="toolbar">
+      <input
+        class="input grow"
+        id="res-search"
+        type="search"
+        placeholder="Tìm theo tên bài..."
+      />
+      <select class="select" id="res-class">
+        <option value="">Lớp: Tất cả</option>
+      </select>
+      <select class="select" id="res-subject">
+        <option value="">Môn: Tất cả</option>
+      </select>
+      <select class="select" id="res-kind">
+        <option value="">Loại bài: Tất cả</option>
+        <option>Bài tập</option>
+        <option>Bài kiểm tra</option>
+      </select>
+      <select class="select" id="res-sort">
+        <option value="new">Sắp xếp: Mới nhất</option>
+        <option value="due">Hạn nộp gần nhất</option>
+      </select>
+      <button class="btn" id="res-clear-filter" type="button" hidden>
+        Xóa bộ lọc
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table class="table res-table">
+        <thead>
+          <tr>
+            <th>Tên bài</th>
+            <th>Môn</th>
+            <th>Lớp</th>
+            <th>Loại</th>
+            <th>Hạn nộp</th>
+            <th>Tiến độ</th>
+            <th>Điểm TB</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="res-body"></tbody>
+      </table>
+    </div>
+    <div class="res-foot">
+      <span class="muted" id="res-range"></span>
+      <div class="pagination" id="res-pages"></div>
+    </div>
+  </div>
+
+  <!-- Chi tiết kết quả & chấm bài: hiện ra sau khi bấm "Chấm bài" -->
+  <div class="card" id="res-grade" hidden>
+    <div class="rg-top">
+      <button class="btn" id="rg-back" type="button">← Danh sách bài</button>
+      <div class="rg-title">
+        <h2 id="rg-name"></h2>
+        <p class="muted" id="rg-meta"></p>
+      </div>
+    </div>
+    <div class="rg-stats" id="rg-stats"></div>
+    <div class="rg-layout">
+      <aside class="rg-roster" aria-label="Danh sách học sinh">
+        <div class="tabs" id="rg-tabs"></div>
+        <input
+          class="input"
+          id="rg-search"
+          type="search"
+          placeholder="Tìm học sinh..."
+        />
+        <ul class="rg-students" id="rg-students"></ul>
+      </aside>
+      <div class="rg-work" id="rg-work"></div>
+    </div>
+  </div>
+  <dialog
+    class="dialog rg-leave-dialog"
+    id="rg-leave-dialog"
+    aria-labelledby="rg-leave-title"
+  >
+    <form method="dialog">
+      <div class="dialog-head">
+        <h2 id="rg-leave-title">Điểm chưa được lưu</h2>
+      </div>
+      <div class="dialog-body">
+        <p>
+          Bạn đang chỉnh sửa điểm hoặc nhận xét. Bạn có muốn bỏ các thay đổi để
+          chuyển sang nội dung khác?
+        </p>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-primary" value="cancel" autofocus>
+          Tiếp tục chấm
+        </button>
+        <button class="btn" value="discard">Bỏ thay đổi</button>
+      </div>
+    </form>
+  </dialog>
+</section>

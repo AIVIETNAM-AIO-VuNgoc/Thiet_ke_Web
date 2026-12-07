@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thử hành trình cây · Learnova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../css/tokens.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/components.css">
+<link rel="stylesheet" href="journey.css">
+</head>
+<body>
+<div id="app"></div>
+
+<template id="page-template">
+<div class="p-1">
+<div><a class="p-2" href="../overview/overview.html">← Quay lại</a><h1 class="p-3">Thử hành trình cây</h1><p class="p-4">Màn dành cho người duyệt thiết kế, không phải trang của học sinh. Bấm từng tình huống để xem cây, lời thoại và lịch sử thay đổi cùng lúc. Dữ liệu ở đây tách riêng với các trang khác.</p></div>
+<div class="p-5">
+<section class="p-6">
+<h2 class="p-7">Tình huống</h2>
+<template data-each="buttons" data-as="b"><button class="p-8" onClick="{{b.go}}">{{b.label}}</button></template>
+</section>
+<section class="p-9">
+<div class="p-10"><template data-component="Bubble" text="{{say}}" tone="{{tone}}" action="{{action}}" href="{{href}}"></template></div>
+<template data-component="Tree" stage="{{stage}}" health="{{tone}}" wave="{{wave}}" effect="{{effect}}" size="{{size}}"></template>
+<b class="p-11">{{stageName}} · {{healthName}}</b>
+<div class="p-12">Mức trưởng thành trong giai đoạn: {{growth}}%<div class="p-13"><div style="height: 12px; border-radius: 6px; width: {{growth}}%; background: #286B4E; transition: width .6s"></div></div></div>
+<div class="p-12">Mức tươi tốt: {{health}}/100<div class="p-13"><div style="height: 12px; border-radius: 6px; width: {{health}}%; background: #5FA8D3; transition: width .6s"></div></div></div>
+<div class="p-14">Bài đang chờ: {{pending}} · Bài bỏ lỡ còn nộp bù được: {{missed}} · Trang trí đã mở: {{decor}}</div>
+</section>
+<section class="p-15">
+<h2 class="p-16">Lịch sử chăm sóc (mới nhất ở trên)</h2>
+<template data-each="log" data-as="l"><div class="p-17"><b>{{l.time}}</b> · {{l.why}}<br><span class="p-18">{{l.change}}</span></div></template>
+</section>
+</div>
+</div>
+</template>
+
+<script src="../../js/runtime.js"></script>
+<script src="../../js/components/tree.js"></script>
+<script src="../../js/components/bubble.js"></script>
+<script src="journey.js"></script>
+</body>
+</html>
