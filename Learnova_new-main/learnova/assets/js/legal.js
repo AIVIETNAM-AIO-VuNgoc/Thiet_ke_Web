@@ -1,25 +1,36 @@
 /* Dùng chung cho trang Chính sách bảo mật và Điều khoản sử dụng:
    tạo mục lục từ các thẻ <h2>, bấm để cuộn tới mục, tô sáng mục đang đọc. */
 export function initLegalPage(root) {
-  const toc = root.querySelector("#legal-toc");
+  // router gọi khi vào trang chính sách, trả về hàm dọn dẹp khi rời trang, để giữ lại trạng thái mục đang đọc khi quay lại trang
+  const toc = root.querySelector("#legal-toc"); // mục lục thả xuống (mobile)
   const sections = [...root.querySelectorAll("#legal-body > section")];
-  toc.innerHTML = sections.map((s, i) => {
-    s.id = `legal-s${i + 1}`;
-    return `<button type="button" data-target="${s.id}">${s.querySelector("h2").textContent}</button>`;
-  }).join("");
+  toc.innerHTML = sections
+    .map((s, i) => {
+      s.id = `legal-s${i + 1}`;
+      return `<button type="button" data-target="${s.id}">${s.querySelector("h2").textContent}</button>`;
+    })
+    .join("");
 
   toc.addEventListener("click", (e) => {
     const b = e.target.closest("[data-target]");
-    if (b) root.querySelector(`#${b.dataset.target}`).scrollIntoView({ behavior: "smooth", block: "start" });
+    if (b)
+      root
+        .querySelector(`#${b.dataset.target}`)
+        .scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   const buttons = new Map([...toc.children].map((b) => [b.dataset.target, b]));
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((en) => { if (en.isIntersecting) {
-      buttons.forEach((b) => b.classList.remove("is-active"));
-      buttons.get(en.target.id)?.classList.add("is-active");
-    } });
-  }, { rootMargin: "-20% 0px -70% 0px" });
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) {
+          buttons.forEach((b) => b.classList.remove("is-active"));
+          buttons.get(en.target.id)?.classList.add("is-active");
+        }
+      });
+    },
+    { rootMargin: "-20% 0px -70% 0px" },
+  );
   sections.forEach((s) => io.observe(s));
-  return () => io.disconnect();   // router gọi khi rời trang
+  return () => io.disconnect(); // router gọi khi rời trang
 }
