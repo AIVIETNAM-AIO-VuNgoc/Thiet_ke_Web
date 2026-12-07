@@ -1,0 +1,61 @@
+name: Deploy Learnova
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v6
+
+      - name: Thiết lập GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Chuẩn bị website
+        run: |
+          mkdir -p _site
+          cp -R Learnova_new-main/learnova _site/learnova
+
+          cat > _site/index.html <<'HTML'
+          <!doctype html>
+          <html lang="vi">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta http-equiv="refresh" content="0; url=learnova/landing_page/landing_page.html">
+            <title>Learnova</title>
+          </head>
+          <body>
+            <a href="learnova/landing_page/landing_page.html">
+              Mở website Learnova
+            </a>
+          </body>
+          </html>
+          HTML
+
+      - name: Tải website lên
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Xuất bản website
+        id: deployment
+        uses: actions/deploy-pages@v4
