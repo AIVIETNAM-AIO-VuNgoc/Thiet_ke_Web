@@ -51,6 +51,12 @@ html[data-font="xl"] {
 html,
 body {
   margin: 0;
+  width: 100%;
+  max-width: 100%;
+}
+html,
+body {
+  overflow-x: clip;
 }
 body {
   font-family: var(--font-sans);
@@ -65,6 +71,19 @@ h2,
 h3,
 p {
   margin: 0;
+}
+img,
+video,
+canvas,
+svg,
+table {
+  max-width: 100%;
+}
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
 }
 a {
   color: inherit;
@@ -112,7 +131,9 @@ button {
   grid-area: main;
   padding: var(--space-6) var(--space-8) var(--space-8);
   min-width: 0;
+  max-width: 100%;
 }
+.app-main > * { max-width: 100%; min-width: 0; }
 .app-footer {
   grid-area: footer;
 }
